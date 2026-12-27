@@ -1,0 +1,47 @@
+# Khóa và cấu hình riêng, không bao giờ đưa lên git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Claude Code
+.claude/
+
+# Tài liệu nội bộ chép từ trang cũ
+/noi-dung-voxlabs.md
+
+# Thư viện và kết quả build (khi chuyển Tailwind sang bản biên dịch)
+node_modules/
+dist/
+build/
+.cache/
+*.tsbuildinfo
+
+# Âm thanh tạo ra khi thử API
+/audio/
+speech.*
+voice_v4.mp3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Log và tệp tạm
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+
+# Trình soạn thảo
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+desktop.ini

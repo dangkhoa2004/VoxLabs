@@ -1,0 +1,22 @@
+name: Đề xuất
+description: Góp ý tính năng hoặc cải thiện giao diện
+title: "[Đề xuất] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Bạn đang gặp bất tiện gì?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Bạn muốn trang hoạt động thế nào?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Thông tin thêm
+      description: Ảnh minh họa hoặc liên kết tham khảo, nếu có.

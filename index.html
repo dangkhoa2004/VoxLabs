@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxLabs — Nền Tảng Tạo Giọng Nói AI Tiếng Việt & Voice Dài Google Drive</title>
+<meta name="description" content="Chuyển văn bản và phụ đề SRT thành giọng đọc tự nhiên 24kHz, xử lý bản thảo tới 55.000 từ lưu thẳng Google Drive, tích hợp REST API chuẩn OpenAI SDK và MCP.">
+<link rel="canonical" href="https://voxlabs.top/">
+<meta property="og:title" content="VoxLabs — Nền Tảng Tạo Giọng Nói AI Tiếng Việt & Voice Dài Google Drive">
+<meta property="og:description" content="15.700+ giọng đọc AI, Voice Dài 55.000 từ lưu Google Drive, REST API và MCP.">
+<meta property="og:locale" content="vi_VN">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f0f10'/%3E%3Cpath d='M6.5 9.5L13.5 23.5L17.2 15.2' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 11.5V20.5M25 8.5V23.5' stroke='%23f56138' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('vox_theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js" defer></script>
+<style>
+/* ===== Chuyển động ===== */
+:root{interpolate-size:allow-keywords;--spring:cubic-bezier(.16,1,.3,1)}
+html.lenis,html.lenis body{height:auto}
+html.lenis{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:clip}
+[tabindex="-1"]:focus{outline:none}
+.tw{display:inline-block}
+/* Không cho bôi đen chữ, trừ ô nhập liệu */
+body{-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+
+/* Bóng đèn kéo dây */
+#lamp{position:fixed;left:0;top:0;width:120px;height:260px;z-index:41;pointer-events:none}
+#lamp svg{width:100%;height:100%;overflow:visible}
+#pull{position:absolute;left:0;top:0;width:48px;pointer-events:auto;touch-action:none;cursor:grab;border-radius:24px}
+#pull:active{cursor:grabbing}
+#cord,#arm{stroke:var(--c-ink3);stroke-width:1.5;fill:none}
+#chain{stroke:var(--c-ink2);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:0 5;fill:none}
+#knob{fill:var(--c-ink2)}
+#lamp.ready #knob{fill:#f2b01e}
+.cap{fill:var(--c-ink2)}
+.glass{fill:var(--c-raise);stroke:var(--c-ink3);stroke-width:1.2}
+.fil{fill:none;stroke:var(--c-ink3);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.glow{opacity:0}
+#lamp.on .glass{fill:#ffd866;stroke:#e5a912}
+#lamp.on .fil{stroke:#a45f00}
+#lamp.on .glow{opacity:1}
+#lamp.on.pop .glow,#lamp.on.pop .glass{animation:flick .5s linear}
+@keyframes flick{0%{opacity:.1}12%{opacity:1}22%{opacity:.3}36%{opacity:1}46%{opacity:.6}60%,100%{opacity:1}}
+
+/* Ánh sáng lan ra từ bóng đèn khi bật, thu về khi tắt */
+@property --r{syntax:"<length>";inherits:false;initial-value:0px}
+::view-transition-group(*){animation-duration:.95s}
+::view-transition-old(root),::view-transition-new(root),::view-transition-new(lamp){animation:none;mix-blend-mode:normal}
+::view-transition-old(lamp){display:none}
+[data-vt=light]::view-transition-new(root),[data-vt=dark]::view-transition-old(root){
+  z-index:2;mask-image:radial-gradient(circle at var(--lx) var(--ly),#000 calc(var(--r) - 160px),transparent var(--r));
+  mask-size:100% 100%;mask-repeat:no-repeat}
+[data-vt=light]::view-transition-new(root){animation:lit .95s cubic-bezier(.45,.05,.25,1) both}
+[data-vt=dark]::view-transition-old(root){animation:lit .75s cubic-bezier(.5,0,.3,1) reverse both}
+@keyframes lit{from{--r:0px}to{--r:var(--rmax)}}
+
+/* Tab trượt */
+.glide{position:relative}
+.glide>button{position:relative;z-index:1;background:none!important;transition:color .25s}
+.thumb{position:absolute;left:0;top:0;transition:translate .5s var(--spring),width .5s var(--spring)}
+
+/* Khung nở ra theo tay cuộn */
+@supports (animation-timeline:view()){
+  .unfold{animation:grow linear both;animation-timeline:view();animation-range:entry 0% entry 75%}
+  .unveil{animation:unveil linear both;animation-timeline:view();animation-range:entry 0% cover 45%}
+}
+@keyframes grow{from{transform:translateY(40px) scale(.92)}to{transform:none}}
+@keyframes unveil{from{clip-path:inset(12% 22% round 36px)}to{clip-path:inset(0 0 round 36px)}}
+.fillbar{animation:fillbar 1.4s var(--spring) both;transform-origin:left}
+@keyframes fillbar{from{transform:scaleX(0)}}
+
+/* Sóng lan từ đúng điểm con trỏ chạm vào nút */
+.wave{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.wave i{position:absolute;border-radius:50%;opacity:0;background:radial-gradient(closest-side,transparent 35%,currentColor 82%,transparent)}
+
+/* Thanh cuộn */
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+html::-webkit-scrollbar-track{background:var(--c-bg)}
+::-webkit-scrollbar-thumb{min-height:56px;border:3px solid transparent;border-radius:99px;background:color-mix(in srgb,var(--c-tone) 50%,var(--c-line)) padding-box}
+::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:var(--c-tone)}
+::-webkit-scrollbar-thumb:active{border-width:1px;background-color:var(--c-tone)}
+[data-panel]::-webkit-scrollbar-track,[data-panel] ::-webkit-scrollbar-track{margin-block:14px}
+.no-bar::-webkit-scrollbar{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--c-tone) transparent}.no-bar{scrollbar-width:none}}
+
+/* Menu thả xuống */
+.drop{border:1px solid var(--c-line);border-radius:26px;background:var(--c-pop);padding:8px;box-shadow:0 24px 60px -12px rgb(0 0 0/.35),0 4px 14px rgb(0 0 0/.1)}
+[data-list]{position:relative}
+[data-list].drop{position:absolute}
+[data-item]{position:relative;z-index:1;border-radius:18px;outline-offset:-2px}
+.hl{position:absolute;left:0;top:0;border-radius:18px;background:var(--c-hl);opacity:0;pointer-events:none;transition:translate .35s var(--spring),width .35s var(--spring),height .35s var(--spring),opacity .2s}
+.chev{transition:rotate .35s var(--spring)}
+[aria-expanded=true]>.chev{rotate:180deg}
+[data-panel]:not([hidden]) [data-item],#menu[open] [data-item]{animation:item .45s var(--spring) backwards;animation-delay:calc(min(var(--i,0),8)*28ms)}
+@keyframes item{from{opacity:0;transform:translateY(10px)}}
+.eq{display:flex;height:20px;width:24px;flex:none;align-items:center;gap:2px}
+.eq i{flex:1;border-radius:9px;background:currentColor}
+[data-item]:hover .eq i,[data-item]:focus-visible .eq i{animation:eq .7s ease-in-out infinite alternate}
+.eq i:nth-child(2n){animation-delay:-.35s!important}.eq i:nth-child(3n){animation-delay:-.55s!important}
+@keyframes eq{from{transform:scaleY(.45)}to{transform:scaleY(1.15)}}
+
+.vt{border-radius:20px;transition:background-color .25s}
+.drop .bg-raise{background-color:var(--c-tile)}
+.drop a.bg-raise:hover{background-color:var(--c-hl)}
+.bridge::before{content:"";position:absolute;inset:-24px 0 100%}
+.drop [role=option][aria-selected=true]{background:color-mix(in srgb,var(--c-tone) 14%,transparent)}
+.chipeq{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:13px;background:color-mix(in srgb,currentColor 15%,transparent)}
+.burger path{transform-origin:center;transform-box:view-box;transition:transform .4s var(--spring)}
+body:has(#menu[open]) .burger path:first-child{transform:translateY(3px) rotate(45deg)}
+body:has(#menu[open]) .burger path:last-child{transform:translateY(-3px) rotate(-45deg)}
+
+/* Hộp thoại, menu, câu hỏi */
+dialog{opacity:0;translate:0 20px;scale:.97;transition:opacity .25s,translate .45s var(--spring),scale .45s var(--spring),overlay .3s allow-discrete,display .3s allow-discrete}
+dialog[open]{opacity:1;translate:0 0;scale:1}
+dialog::backdrop{opacity:0;transition:opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]{opacity:0;translate:0 20px;scale:.97}dialog[open]::backdrop{opacity:0}}
+[data-panel]{transition:opacity .18s,translate .35s var(--spring),scale .35s var(--spring),display .18s allow-discrete}
+[data-panel][hidden]{opacity:0;translate:0 8px;scale:.97}
+@starting-style{[data-panel]:not([hidden]){opacity:0;translate:0 8px;scale:.97}}
+.faq::details-content{height:0;overflow:clip;transition:height .45s var(--spring),content-visibility .45s allow-discrete}
+.faq[open]::details-content{height:auto}
+/* menu điện thoại: tấm thả xuống ngay dưới thanh đầu trang */
+#menu{margin:80px 8px auto auto;width:calc(100vw - 16px);max-width:640px;max-height:calc(100dvh - 96px);translate:0 -16px;scale:.96;transform-origin:calc(100% - 28px) 0}
+#menu[open]{translate:0 0;scale:1}
+@starting-style{#menu[open]{translate:0 -16px;scale:.96}}
+#menu::backdrop{background:linear-gradient(transparent 73px,rgb(0 0 0/.55) 0);backdrop-filter:none}
+@media (prefers-reduced-motion:reduce){.unfold,.unveil,.fillbar{animation:none}}
+</style>
+</head>
+<body class="bg-bg font-sans text-[15px] leading-relaxed text-ink antialiased">
+
+<svg width="0" height="0" class="absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-logo" viewBox="0 0 26 20"><path d="M2 3.5 9 17.5l3.7-8.3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 5.5v9M23 2v16" stroke="#f56138" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a.8.8 0 0 0 1.2.7l10.3-6.5a.8.8 0 0 0 0-1.4L9.200 4.800A.8.8 0 0 0 8 5.500Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.500v13M16 5.500v13" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" fill="var(--fill,none)" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></symbol>
+    <symbol id="i-use" viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22 12.200c0-.7-.1-1.400-.2-2H12v3.900h5.600a4.800 4.800 0 0 1-2.100 3.100v2.600h3.400c2-1.800 3.100-4.500 3.100-7.600Z"/><path fill="#34A853" d="M12 22.300c2.800 0 5.200-.9 6.900-2.500l-3.400-2.600c-.9.600-2.100 1-3.500 1-2.700 0-5-1.800-5.800-4.300H2.700v2.700A10.300 10.300 0 0 0 12 22.300Z"/><path fill="#FBBC05" d="M6.200 13.900a6.200 6.200 0 0 1 0-3.900V7.300H2.700a10.300 10.300 0 0 0 0 9.300l3.500-2.700Z"/><path fill="#EA4335" d="M12 5.800c1.500 0 2.900.5 4 1.600l3-3A10.300 10.300 0 0 0 2.700 7.300L6.200 10C7 7.500 9.300 5.800 12 5.800Z"/></symbol>
+  </defs>
+</svg>
+
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-btn focus:px-5 focus:py-3 focus:text-btnink">Chuyển tới nội dung chính</a>
+
+<!-- ===== Thanh đầu trang ===== -->
+<header class="sticky top-0 z-40 border-b border-line bg-bg">
+  <div class="flex h-18 items-center gap-1 px-4 sm:gap-2">
+    <a href="#main" class="flex shrink-0 items-center gap-2 text-[21px] max-[359px]:gap-1.5 max-[359px]:text-[17px] sm:mr-3 font-semibold tracking-tight" aria-label="VoxLabs, về đầu trang">
+      <svg class="h-5 w-[26px]"><use href="#i-logo"/></svg>VoxLabs
+    </a>
+    <nav class="hidden items-center lg:flex" aria-label="Điều hướng chính">
+      <div class="relative" data-menu data-hover>
+        <button class="pill px-4 hover:bg-stage" aria-expanded="false">Sản phẩm <svg class="chev size-4"><use href="#i-chev"/></svg></button>
+        <div data-panel hidden class="drop bridge absolute left-0 top-[62px] w-[720px]"><div data-list class="grid grid-cols-3 gap-2">
+          <a href="#studio" data-mode-link="quick" data-item class="vt flex h-56 flex-col overflow-hidden bg-raise" style="--i:0"><canvas data-viz="bars" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">Text to Speech</b><span class="mt-0.5 block text-sm text-ink2">Dán văn bản, nghe ngay</span></span></a>
+          <a href="#studio" data-mode-link="long" data-item class="vt flex h-56 flex-col overflow-hidden bg-raise" style="--i:2"><canvas data-viz="ripple" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">Voice Dài</b><span class="mt-0.5 block text-sm text-ink2">Tới 55.000 từ mỗi lần</span></span></a>
+          <a href="#api"  data-item class="vt flex h-56 flex-col overflow-hidden bg-raise" style="--i:4"><canvas data-viz="ticks" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">REST API</b><span class="mt-0.5 block text-sm text-ink2">Dùng với OpenAI SDK</span></span></a>
+        </div></div>
+      </div>
+      <a href="#giong" class="pill px-4 hover:bg-stage">Giọng đọc</a>
+      <a href="#mcp" class="pill px-4 hover:bg-stage">MCP <span class="rounded-full bg-tone/15 px-2 text-xs leading-5 text-tone">Mới</span></a>
+      <a href="#gia" class="pill px-4 hover:bg-stage">Bảng giá</a>
+    </nav>
+    <button data-open="palette" class="ml-auto hidden h-12 w-full min-w-0 max-w-[440px] items-center gap-3 rounded-full bg-stage px-4 text-ink2 transition-colors hover:bg-hover md:flex lg:mx-auto" aria-label="Tìm giọng đọc hoặc mục trên trang">
+      <svg class="size-5 shrink-0"><use href="#i-search"/></svg>
+      <span class="hidden min-w-0 truncate md:inline">Tìm giọng “kể chuyện”</span>
+      <kbd class="ml-auto hidden shrink-0 whitespace-nowrap rounded-lg bg-raise px-2 py-0.5 font-sans text-xs xl:inline">Ctrl K</kbd>
+    </button>
+    <span id="lampSlot" class="ml-auto w-12 shrink-0 max-[359px]:w-10 md:ml-0" aria-hidden="true"></span>
+    <button data-open="login" class="pill pill-main px-3.5 max-[359px]:px-3 max-[359px]:text-[13px] sm:px-5">Đăng nhập</button>
+    <button data-open="menu" class="inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-stage lg:hidden" aria-label="Mở menu"><svg class="burger size-5" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 9h14"/><path d="M5 15h14"/></svg></button>
+  </div>
+</header>
+
+<!-- Bóng đèn: kéo dây (hoặc bấm) để đổi sáng, tối -->
+<div id="lamp">
+  <svg viewBox="0 0 120 260" aria-hidden="true">
+    <defs><radialGradient id="g-glow"><stop offset="0" stop-color="#ffcf4a" stop-opacity=".6"/><stop offset=".35" stop-color="#ffcf4a" stop-opacity=".2"/><stop offset="1" stop-color="#ffcf4a" stop-opacity="0"/></radialGradient></defs>
+    <path id="cord"/>
+    <g id="bulb"><circle class="glow" cy="22" r="64" fill="url(#g-glow)"/><path id="arm" d="M4 4h11"/><path class="glass" d="M-4.500 8C-4.500 12-11 14-11 22a11 11 0 0 0 22 0C11 14 4.500 12 4.500 8Z"/><path class="fil" d="M-2 9v6l-2.500 5 2.500-2 2 3 2-3 2.500 2L2 15V9"/><rect class="cap" x="-5.500" y="0" width="11" height="8.500" rx="2"/></g>
+    <path id="chain"/><circle id="knob" r="5"/>
+  </svg>
+  <button id="pull"></button>
+</div>
+
+<main id="main">
+
+<!-- ===== Mở đầu ===== -->
+<section class="relative px-4 pb-20 pt-16 text-center md:pt-24">
+  <div class="hero-grid pointer-events-none absolute inset-x-0 top-0 h-[560px]" aria-hidden="true"></div>
+  <div class="relative">
+    <h1 class="display text-[clamp(54px,11vw,140px)]">Giọng nói AI <br>tiếng Việt.</h1>
+    <canvas id="heroTone" class="mx-auto mt-6 h-28 w-full max-w-[720px]" role="img" aria-label="Đường thanh điệu của câu Giọng nói AI tiếng Việt: nặng, sắc, ngang, ngang, sắc, nặng"></canvas>
+    <p class="mx-auto mt-6 max-w-[540px] text-[17px] text-ink2 text-balance">Dán văn bản hoặc phụ đề, chọn giọng và nghe ngay. Bản thảo dài tới 55.000 từ được lưu thẳng vào Google Drive của bạn.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <button data-open="login" class="pill pill-main h-13 px-7 text-base">Nhận 10.000 Credit miễn phí</button>
+      <a href="#studio" class="pill pill-soft h-13 px-7 text-base">Dùng thử</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Studio dùng thử ===== -->
+<section id="studio" class="relative z-10 mx-auto max-w-[1240px] px-4" aria-label="Dùng thử Text to Speech">
+  <div class="unfold rounded-frame bg-stage p-3 md:p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-1 pb-3">
+      <div id="modeTabs" class="flex rounded-2xl bg-raise p-1" role="tablist" aria-label="Chế độ đọc">
+        <button role="tab" data-mode="quick" aria-selected="true" class="h-10 rounded-xl px-4 font-medium text-ink2 aria-selected:bg-stage aria-selected:text-ink">Đọc nhanh</button>
+        <button role="tab" data-mode="long" aria-selected="false" class="h-10 rounded-xl px-4 font-medium text-ink2 aria-selected:bg-stage aria-selected:text-ink">Voice Dài</button>
+      </div>
+      <p id="modeNote" class="px-2 text-sm text-ink2"></p>
+    </div>
+
+    <div class="grid gap-3 lg:grid-cols-[1fr_340px]">
+      <div class="flex min-w-0 flex-col rounded-[24px] bg-raise">
+        <div class="no-bar flex gap-2 overflow-x-auto p-4 pb-0" id="samples"></div>
+        <label for="text" class="sr-only">Văn bản muốn chuyển thành giọng đọc</label>
+        <textarea id="text" spellcheck="false" class="min-h-44 w-full grow resize-none bg-transparent px-5 py-4 text-lg leading-relaxed outline-none placeholder:text-ink3 md:text-xl" placeholder="Nhập văn bản, Ctrl + Enter để tạo"></textarea>
+        <div class="border-t border-line px-5 pt-3">
+          <canvas id="tone" class="h-24 w-full" role="img" aria-label="Đường thanh điệu của văn bản đang nhập"></canvas>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 border-t border-line p-4">
+          <div class="relative" data-menu>
+            <button class="pill pill-soft px-4" aria-expanded="false">Biểu cảm <svg class="chev size-4"><use href="#i-chev"/></svg></button>
+            <div data-panel hidden data-list id="emotions" class="drop bottom-13 left-0 z-10 grid w-[min(500px,calc(100vw-64px))] grid-cols-2 gap-0.5 sm:grid-cols-3"></div>
+          </div>
+          <div class="relative" data-menu>
+            <button class="pill pill-soft px-4" aria-expanded="false">Khoảng lặng <svg class="chev size-4"><use href="#i-chev"/></svg></button>
+            <div data-panel hidden data-list id="pauses" class="drop bottom-13 left-0 z-10 grid w-64 grid-cols-3 gap-1 max-sm:-left-28"></div>
+          </div>
+          <p id="count" class="ml-auto text-sm tabular-nums text-ink2" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-5 rounded-[24px] bg-raise p-5">
+        <div>
+          <span id="voiceLbl" class="text-sm text-ink2">Giọng đọc</span>
+          <select id="voice" hidden></select>
+          <div class="relative mt-2" data-menu>
+            <button id="voiceBtn" class="flex h-13 w-full items-center gap-3 rounded-2xl bg-stage px-4 text-left font-medium transition-colors hover:bg-hover" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="voiceLbl voiceNow"><span id="voiceNow" class="flex min-w-0 grow items-center gap-3"></span><svg class="chev size-5 shrink-0 text-ink2"><use href="#i-chev"/></svg></button>
+            <div data-panel hidden data-list id="voices" role="listbox" aria-labelledby="voiceLbl" class="drop inset-x-0 top-15 z-20 grid max-h-[356px] gap-0.5 overflow-y-auto overscroll-contain sm:max-lg:grid-cols-2"></div>
+          </div>
+          <p id="voiceDesc" class="mt-2 text-sm text-ink2"></p>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm"><label for="speed" class="text-ink2">Tốc độ</label><output id="speedOut" class="tabular-nums">1.0x</output></div>
+          <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1" class="mt-3 w-full">
+        </div>
+        <dl id="metrics" class="grid gap-2 text-sm"></dl>
+        <div class="mt-auto">
+          <button id="make" class="pill pill-main h-13 w-full text-base"></button>
+          <p id="makeNote" class="mt-3 text-center text-sm text-ink2"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Kho giọng ===== -->
+<section id="giong" class="pt-20 md:pt-28" aria-labelledby="h-giong">
+  <h2 id="h-giong" class="heading mx-auto max-w-3xl px-4 text-center text-[clamp(38px,5.6vw,72px)]">Mỗi giọng một tính cách.</h2>
+  <p class="mx-auto mt-5 max-w-lg px-4 text-center text-[17px] text-ink2 text-balance">540 giọng tiếng Việt và hơn 15.700 giọng đa ngôn ngữ. Nghe mẫu không tốn Credit.</p>
+  <div id="filters" class="no-bar mt-8 flex gap-2 overflow-x-auto px-4 md:mt-12" role="group" aria-label="Lọc giọng đọc"></div>
+  <div id="tiles" class="no-bar mt-4 grid gap-3 px-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:overflow-x-auto max-sm:overflow-y-hidden sm:grid-cols-2 xl:grid-cols-3"></div>
+</section>
+
+<!-- ===== MCP ===== -->
+<section id="mcp" class="px-4 pt-20 md:pt-32" aria-labelledby="h-mcp">
+  <h2 id="h-mcp" class="heading mx-auto max-w-4xl text-center text-[clamp(38px,5.6vw,72px)]">Dặn agent một câu.<br>Nó lo phần còn lại.</h2>
+  <p class="mx-auto mt-5 max-w-xl text-center text-[17px] text-ink2 text-balance">Kết nối MCP một lần, agent tự tìm giọng, tính phí và tạo âm thanh trong Cursor, Claude, Antigravity, VS Code và n8n.</p>
+  <div class="no-bar mt-10 flex overflow-x-auto"><div id="sceneTabs" class="mx-auto flex shrink-0 rounded-[20px] bg-stage p-1.5" role="tablist" aria-label="Ví dụ dùng MCP"></div></div>
+  <div class="unfold mx-auto mt-8 grid max-w-[1240px] gap-8 rounded-frame bg-stage p-5 md:p-10 lg:grid-cols-[5fr_8fr]">
+    <div class="min-w-0 flex flex-col items-start justify-end px-1 pt-4 lg:pb-6">
+      <h3 id="sceneTitle" class="heading text-[clamp(28px,3.2vw,42px)]"></h3>
+      <p id="sceneText" class="mt-4 text-[17px] text-ink2"></p>
+      <a href="#api" data-code-link="mcp" class="pill pill-main mt-6">Lấy cấu hình MCP</a>
+    </div>
+    <div class="flex min-w-0 flex-col md:min-h-[470px] rounded-[24px] border border-line bg-raise p-4 md:p-6">
+      <p class="text-sm text-ink3">Ví dụ minh họa</p>
+      <div id="scene" class="mt-4 flex grow flex-col gap-4" role="tabpanel"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== API ===== -->
+<section id="api" class="mx-auto max-w-[1240px] px-4 pt-20 md:pt-32" aria-labelledby="h-api">
+  <div class="grid gap-10 lg:grid-cols-[5fr_8fr]">
+    <div>
+      <h2 id="h-api" class="heading text-[clamp(34px,4.2vw,54px)]">Dùng luôn OpenAI SDK.</h2>
+      <p class="mt-5 max-w-md text-[17px] text-ink2">Trỏ base URL về VoxLabs, thay khóa và chọn giọng. Không cần học thêm thư viện, không cần xác minh CAPTCHA.</p>
+      <dl class="mt-6 grid gap-3 text-sm md:mt-8 md:gap-4">
+        <div><dt class="text-ink2">Base URL</dt><dd class="mt-1 font-mono text-[15px]">https://voxlabs.top/v1</dd></div>
+        <div><dt class="text-ink2">MCP</dt><dd class="mt-1 font-mono text-[15px]">https://voxlabs.top/mcp</dd></div>
+      </dl>
+      <button data-open="login" class="pill pill-main mt-6 md:mt-8">Đăng nhập lấy API Key</button>
+    </div>
+    <div class="unfold min-w-0 rounded-tile bg-stage p-3">
+      <div class="flex items-center gap-2 pb-3">
+        <div id="codeTabs" class="no-bar flex min-w-0 grow gap-1 overflow-x-auto" role="tablist" aria-label="Ví dụ code"></div>
+        <button id="copy" class="pill pill-raise h-10 px-4">Sao chép</button>
+      </div>
+      <pre class="h-[290px] md:h-[340px] overflow-auto rounded-[20px] bg-raise p-5 font-mono text-[13px] leading-6" tabindex="0"><code id="code"></code></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Con số ===== -->
+<section class="mx-auto max-w-[1240px] px-4 pt-20 md:pt-32" aria-labelledby="h-why">
+  <h2 id="h-why" class="heading text-center text-[clamp(34px,4.2vw,54px)]">Lặp từ thì không tính thêm.</h2>
+  <div id="bento" class="mt-8 grid grid-cols-2 gap-3 md:mt-12 lg:grid-cols-4">
+    <div class="rounded-tile bg-stage p-5 col-span-2 md:p-7 lg:row-span-2">
+      <p class="heading text-[clamp(38px,4.4vw,56px)] tabular-nums"><span data-seven>7</span> thay vì 16</p>
+      <p class="mt-1 text-ink2">ký tự bị tính khi đọc câu “mạnh ơi, mạnh ơi”</p>
+      <div class="mt-8 grid gap-5">
+        <div><div class="flex justify-between"><span class="text-ink2">Văn bản gốc</span><b class="font-medium tabular-nums">16</b></div><div class="mt-2 h-2.5 rounded-full bg-ink3"></div></div>
+        <div><div class="flex justify-between"><span class="text-ink2">VoxLabs tính phí</span><b data-seven class="font-medium tabular-nums">7</b></div><div class="mt-2 h-2.5 rounded-full bg-hover"><div id="sevenBar" class="h-full w-[44%] rounded-full bg-ok"></div></div></div>
+      </div>
+      <dl class="mt-8 grid gap-2 border-t border-line pt-5">
+        <div class="flex justify-between"><dt class="text-ink2">VoxLabs Neural</dt><dd>1 Credit / ký tự</dd></div>
+        <div class="flex justify-between"><dt class="text-ink2">Voice Dài</dt><dd>1,2 Credit / ký tự</dd></div>
+        <div class="flex justify-between"><dt class="text-ink2">ElevenLabs</dt><dd>2 Credit / ký tự</dd></div>
+      </dl>
+      <p class="mt-5 text-sm text-ink3">Áp dụng cho cụm dưới 5 từ lặp lại trong cùng một câu.</p>
+    </div>
+    <div class="flex min-h-36 flex-col justify-between gap-3 rounded-tile bg-stage p-4 md:min-h-52 md:p-7"><p data-count class="heading whitespace-nowrap text-[clamp(20px,7vw,44px)] max-[359px]:text-xl lg:text-[34px] xl:text-5xl">&lt; 1,5s</p><p class="text-ink2 max-md:text-sm">độ trễ tổng hợp qua mạng Cloudflare</p></div>
+    <div class="flex min-h-36 flex-col justify-between gap-3 rounded-tile bg-stage p-4 md:min-h-52 md:p-7"><p data-count class="heading whitespace-nowrap text-[clamp(20px,7vw,44px)] max-[359px]:text-xl lg:text-[34px] xl:text-5xl">24kHz</p><p class="text-ink2 max-md:text-sm">tệp WAV, có đệm cuối để không cụt chữ</p></div>
+    <div class="flex min-h-36 flex-col justify-between gap-3 rounded-tile bg-stage p-4 md:min-h-52 md:p-7"><p data-count class="heading whitespace-nowrap text-[clamp(20px,7vw,44px)] max-[359px]:text-xl lg:text-[34px] xl:text-5xl">55.000 từ</p><p class="text-ink2 max-md:text-sm">mỗi lần gửi Voice Dài, hủy giữa chừng được hoàn Credit</p></div>
+    <div class="flex min-h-36 flex-col justify-between gap-3 rounded-tile bg-stage p-4 md:min-h-52 md:p-7"><p data-count class="heading whitespace-nowrap text-[clamp(20px,7vw,44px)] max-[359px]:text-xl lg:text-[34px] xl:text-5xl">15 công cụ</p><p class="text-ink2 max-md:text-sm">MCP cho agent, dùng chung một API Key</p></div>
+  </div>
+</section>
+
+<!-- ===== Bảng giá ===== -->
+<section id="gia" class="mx-auto max-w-[1240px] px-4 pt-20 md:pt-32" aria-labelledby="h-gia">
+  <div class="flex flex-wrap items-end justify-between gap-6">
+    <div>
+      <h2 id="h-gia" class="heading text-[clamp(34px,4.2vw,54px)]">Chọn gói theo lượng chữ.</h2>
+      <p class="mt-3 text-[17px] text-ink2">1 Credit đọc được 1 ký tự với giọng VoxLabs Neural.</p>
+    </div>
+    <div class="no-bar -mx-4 flex max-w-[100vw] overflow-x-auto px-4 md:mx-0 md:px-0"><div id="terms" class="flex shrink-0 rounded-[20px] bg-stage p-1.5" role="group" aria-label="Thời hạn gói"></div></div>
+  </div>
+  <div class="mt-10 grid gap-3 lg:grid-cols-[7fr_5fr]">
+    <div id="plans" class="grid gap-2" role="radiogroup" aria-label="Gói Credit"></div>
+    <div id="plan" class="flex flex-col rounded-tile bg-stage p-7 md:p-8"></div><p id="planSay" class="sr-only" role="status"></p>
+  </div>
+</section>
+
+<!-- ===== Câu hỏi ===== -->
+<section id="hoi" class="mx-auto grid max-w-[1240px] gap-8 px-4 pt-20 md:pt-32 lg:grid-cols-[5fr_7fr]" aria-labelledby="h-hoi">
+  <h2 id="h-hoi" class="heading text-[clamp(34px,4.2vw,54px)]">Câu hỏi thường gặp.</h2>
+  <div id="faq" class="border-t border-line"></div>
+</section>
+
+<!-- ===== Kêu gọi ===== -->
+<section class="px-4 pt-20 md:pt-32" aria-labelledby="h-cta">
+  <div class="unveil relative isolate overflow-hidden rounded-frame border border-line bg-[#0d0d0d] px-5 py-20 text-center text-white md:py-28">
+    <canvas data-viz="curtain" class="absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
+    <h2 id="h-cta" class="heading text-[clamp(36px,4.6vw,60px)]">Nghe trước, nạp sau.</h2>
+    <p class="mx-auto mt-4 max-w-md text-[17px] text-white/80 text-balance">Tài khoản mới nhận 10.000 Credit để thử giọng trên chính kịch bản của bạn.</p>
+    <button data-open="login" class="pill mt-8 h-13 bg-white px-7 text-base text-black hover:bg-white/85">Tạo tài khoản bằng Google</button>
+  </div>
+</section>
+</main>
+
+<!-- ===== Chân trang ===== -->
+<footer class="mt-20 overflow-hidden px-4 text-ink2 lg:mt-28">
+  <div class="grid grid-cols-2 gap-x-6 gap-y-9 border-t border-line pt-10 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1.5fr] lg:gap-12 lg:pt-16">
+    <div class="col-span-full flex flex-wrap items-end justify-between gap-x-8 gap-y-4 lg:col-span-1 lg:block">
+      <div>
+        <p class="flex items-center gap-2 text-[21px] font-semibold tracking-tight text-ink"><svg class="h-5 w-[26px]"><use href="#i-logo"/></svg>VoxLabs</p>
+        <p class="mt-2 max-w-xs max-lg:text-sm lg:mt-4">Nền tảng tạo giọng nói AI tiếng Việt và đa ngôn ngữ.</p>
+      </div>
+      <p class="max-lg:text-sm lg:mt-5">Hotline và Zalo <a class="inline-block text-ink hover:underline max-lg:py-1" href="tel:0338739954">0338739954</a><br>Email <a class="inline-block text-ink hover:underline max-lg:py-1" href="mailto:info@voxlabs.top">info@voxlabs.top</a><br>08:00 – 22:00 tất cả các ngày trong tuần</p>
+    </div>
+    <nav aria-label="Sản phẩm" class="flex flex-col items-start max-lg:text-sm lg:gap-3"><b class="font-medium text-ink max-lg:pb-1.5">Sản phẩm</b>
+      <a class="hover:text-ink max-lg:py-1.5" href="#studio">Text to Speech</a><a class="hover:text-ink max-lg:py-1.5" href="#studio" data-mode-link="long">Voice Dài</a><a class="hover:text-ink max-lg:py-1.5" href="#giong">Giọng đọc</a><a class="hover:text-ink max-lg:py-1.5" href="#api">REST API</a><a class="hover:text-ink max-lg:py-1.5" href="#mcp">MCP</a><a class="hover:text-ink max-lg:py-1.5" href="#gia">Bảng giá</a></nav>
+    <nav aria-label="Hỗ trợ" class="flex flex-col items-start max-lg:text-sm lg:gap-3"><b class="font-medium text-ink max-lg:pb-1.5">Hỗ trợ</b>
+      <a class="hover:text-ink max-lg:py-1.5" href="https://zalo.me/0338739954">Chat Zalo</a><a class="hover:text-ink max-lg:py-1.5" href="https://zalo.me/g/cmdhwu519">Nhóm Zalo hỗ trợ</a><a class="hover:text-ink max-lg:py-1.5" href="#hoi">Câu hỏi thường gặp</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/giai-quyet-khieu-nai/">Giải quyết khiếu nại</a></nav>
+    <nav aria-label="Chính sách" class="col-span-full grid grid-cols-2 items-start gap-x-6 max-lg:text-sm sm:col-span-1 sm:flex sm:flex-col lg:gap-3"><b class="col-span-full font-medium text-ink max-lg:pb-1.5">Chính sách</b>
+      <a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/chinh-sach-bao-mat/">Bảo mật</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/chinh-sach-gia/">Giá dịch vụ</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/phuong-thuc-thanh-toan/">Thanh toán</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/dieu-kien-cung-cap-dich-vu/">Cung cấp dịch vụ</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/chinh-sach-doi-tra/">Đổi trả và hoàn tiền</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/chinh-sach-van-chuyen/">Giao nhận</a><a class="hover:text-ink max-lg:py-1.5" href="https://voxlabs.top/dieu-khoan-giao-dich/">Giao dịch chung</a></nav>
+  </div>
+  <p class="mt-9 max-w-3xl text-xs text-ink3 lg:mt-14 lg:text-sm">Đơn vị chủ quản và người chịu trách nhiệm: Nguyễn Liên Mạnh (Chủ sở hữu website). Mã số thuế / Số CCCD: 031204002836, cấp ngày 25/04/2021 tại Cục Cảnh sát QLHC về TTXH (CCS). Địa chỉ: Nam Đồ Sơn, Hải Phòng.</p>
+  <canvas id="matrix" class="mt-8 mb-6 lg:mt-12 block w-full" aria-hidden="true"></canvas>
+</footer>
+
+<!-- ===== Hộp thoại ===== -->
+<dialog id="login" class="w-[min(440px,calc(100vw-32px))] rounded-tile bg-raise p-7 text-ink" aria-labelledby="h-login">
+  <div class="flex items-center justify-between"><h2 id="h-login" class="heading text-2xl">Đăng nhập VoxLabs</h2><button data-close class="round-btn -mr-2" aria-label="Đóng"><svg class="size-5"><use href="#i-close"/></svg></button></div>
+  <p class="mt-3 text-ink2">Dùng tài khoản @gmail.com. Hãy tắt VPN, proxy hoặc 1.1.1.1 trước khi đăng nhập.</p>
+  <label class="mt-5 flex gap-3 text-sm text-ink2"><input id="agree" type="checkbox" class="mt-0.5 size-5 shrink-0 accent-[var(--c-tone)]"><span>Tôi đồng ý với <a class="text-ink underline" href="https://voxlabs.top/terms">Điều khoản dịch vụ</a> và đã đọc <a class="text-ink underline" href="https://voxlabs.top/privacy">Chính sách bảo mật</a>.</span></label>
+  <button id="google" class="pill pill-main mt-6 h-13 w-full text-base"><svg class="size-5"><use href="#i-google"/></svg>Tiếp tục với Google</button>
+  <p id="loginErr" class="mt-3 text-center text-sm text-ink2" role="alert"></p>
+</dialog>
+
+<dialog id="palette" class="mt-[12vh] w-[min(600px,calc(100vw-32px))] overflow-hidden rounded-tile bg-raise text-ink" aria-label="Tìm kiếm">
+  <div class="flex items-center gap-3 border-b border-line px-5"><svg class="size-5 text-ink2"><use href="#i-search"/></svg><input id="q" class="h-16 w-full bg-transparent text-lg outline-none placeholder:text-ink3" placeholder="Tìm giọng đọc hoặc mục trên trang" aria-label="Từ khóa"><button data-close class="rounded-full px-3 py-1.5 text-sm text-ink2 hover:bg-stage">Đóng</button></div>
+  <div id="hits" class="max-h-[50vh] overflow-y-auto p-2"></div>
+</dialog>
+
+<dialog id="menu" class="drop no-bar overflow-y-auto text-ink" aria-label="Menu" tabindex="-1" autofocus>
+  <button data-open="palette" data-close class="flex h-13 w-full items-center gap-3 rounded-[18px] bg-raise px-4 text-ink2"><svg class="size-5"><use href="#i-search"/></svg>Tìm giọng “kể chuyện”</button>
+  <nav aria-label="Menu chính">
+    <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <a href="#studio" data-close data-mode-link="quick" data-item class="vt flex h-36 flex-col overflow-hidden bg-raise" style="--i:0"><canvas data-viz="bars" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">Text to Speech</b></span></a>
+      <a href="#studio" data-close data-mode-link="long" data-item class="vt flex h-36 flex-col overflow-hidden bg-raise" style="--i:1"><canvas data-viz="ripple" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">Voice Dài</b></span></a>
+      <a href="#giong" data-close  data-item class="vt flex h-36 flex-col overflow-hidden bg-raise" style="--i:2"><canvas data-viz="waves" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">Giọng đọc</b></span></a>
+      <a href="#mcp" data-close  data-item class="vt flex h-36 flex-col overflow-hidden bg-raise" style="--i:3"><canvas data-viz="dots" class="min-h-0 w-full grow" aria-hidden="true"></canvas><span class="px-4 pb-4"><b class="block font-medium">MCP</b></span></a>
+    </div>
+    <div class="mt-2 grid grid-cols-3 gap-2 text-center font-medium">
+      <a data-close data-item style="--i:4" class="bg-raise py-3.5" href="#api">REST API</a><a data-close data-item style="--i:5" class="bg-raise py-3.5" href="#gia">Bảng giá</a><a data-close data-item style="--i:6" class="bg-raise py-3.5" href="#hoi">Câu hỏi</a>
+    </div>
+  </nav>
+  <button data-close class="sr-only">Đóng menu</button>
+</dialog>
+
+<div id="toast" role="status" class="pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto w-fit max-w-md translate-y-6 rounded-3xl bg-btn px-5 py-3 text-center text-sm text-btnink opacity-0 transition duration-300"></div>
+
+<script>
+/* ---------- Dữ liệu ---------- */
+const VOICES=[
+ {id:'theanh28-nu',name:'Thế Anh 28 Nữ',g:'Nữ',use:'Tin tức',desc:'Giọng nữ bản tin truyền thông rõ nét, hiện đại',viz:'ring'},
+ {id:'adam-11labs-vi',name:'Adam Trầm Ấm',g:'Nam',use:'TikTok',desc:'Giọng nam trầm ấm, cuốn hút cho review và video ngắn',viz:'bars'},
+ {id:'vf_3ccd84271188',name:'Tùng Đặng',g:'Nam',use:'Kể chuyện',desc:'Giọng nam truyền cảm, phù hợp kể chuyện và giáo dục',viz:'waves'},
+ {id:'vf_0f0d6731f4f7',name:'Như Hà Nội',g:'Nữ',use:'Tin tức',desc:'Giọng nữ Hà Nội trong trẻo, chuẩn xác cho thuyết minh',viz:'tones'},
+ {id:'vf_cb7086cb6f3e',name:'Mai',g:'Nữ',use:'Kể chuyện',desc:'Giọng nữ tự nhiên cho podcast, bài giảng và quảng cáo',viz:'dots'},
+ {id:'vf_79a2ee0d8f2a',name:'Ninh Đôn',g:'Nam',use:'Hội thoại',desc:'Giọng nam trẻ trung, tự nhiên cho hội thoại và trợ lý',viz:'pair'},
+ {id:'vf_5d654bb14423',name:'Triều Dương',g:'Nam',use:'Kể chuyện',desc:'Giọng nam miền Nam nhẹ nhàng, sâu lắng cho kể chuyện',viz:'ripple'},
+ {id:'vf_a06b5289c7cc',name:'Trung Caha',g:'Nam',use:'Hội thoại',desc:'Giọng nam miền Bắc đĩnh đạc, rõ ràng cho bản tin',viz:'ticks'}
+];
+const SAMPLES=[
+ ['Lời chào','Xin chào bạn! Đây là nền tảng tổng hợp giọng nói AI VoxLabs với âm sắc tự nhiên, truyền cảm và tốc độ phản hồi tức thì.'],
+ ['Kể chuyện đêm khuya','Đêm đã về khuya, không gian xung quanh chìm vào tĩnh lặng. Ánh đèn vàng dịu nhẹ hắt qua ô cửa sổ nhỏ, mang theo làn gió thu se lạnh gợi lại bao ký ức dịu dàng.'],
+ ['Bản tin công nghệ','Chào mừng quý khán giả đang theo dõi bản tin công nghệ hôm nay. Trí tuệ nhân tạo VoxLabs vừa ra mắt thế hệ mô hình âm thanh mới với khả năng tái tạo ngữ điệu tiếng Việt tự nhiên như người thật.'],
+ ['Quảng cáo thương hiệu','Trải nghiệm ngay chuẩn mực mới của công nghệ giọng nói nhân tạo! Tốc độ vượt trội, cảm xúc chân thực, sẵn sàng nâng tầm mọi video và sản phẩm sáng tạo của bạn.']
+];
+const LONG='Chương 1: Hành trình vượt qua sương mù.\n\nBuổi sáng hôm ấy, sương phủ trắng cả thung lũng nhỏ phía bắc. Từng giọt nắng đầu tiên khẽ xuyên qua tán thông già, phản chiếu lấp lánh trên mặt hồ phẳng lặng như gương. [sigh] Anh đứng lặng bên hiên gỗ, lắng nghe tiếng gió mang theo hơi thở lành lạnh của núi rừng.';
+const EMO=[['laughter','Cười'],['sigh','Thở dài'],['surprise-ah','Bất ngờ'],['surprise-oh','Sững người'],['surprise-wa','Trầm trồ'],['surprise-yo','Giật mình'],['question-en','Nghe không rõ'],['question-ah','Ngờ ngợ'],['question-oh','Nghi nghi'],['question-ei','Gọi cho chú ý'],['question-yi','Không hiểu'],['confirmation-en','Đồng tình'],['dissatisfaction-hnn','Không hài lòng']];
+/* đường ngữ điệu của từng biểu cảm, vẽ trong khung 28x18 */
+const CURVE={'laughter':'M2 13 6 5l4 8 4-8 4 8 4-8 4 8','sigh':'M2 4c6 0 8 1 12 5s7 6 12 6','surprise-ah':'M2 14c5 0 7-11 12-11s7 7 12 7','surprise-oh':'M2 6c4 0 5 9 11 9s7-4 13-4','surprise-wa':'M2 15C8 15 10 3 16 3s6 3 10 3','surprise-yo':'M2 12h7l4-9 4 12 3-3h6','question-en':'M2 12c8 2 14 1 24-8','question-ah':'M2 9c5 6 11 6 15 1l9-7','question-oh':'M2 6c6 8 12 9 24-1','question-ei':'M2 5h8c5 0 5 8 9 8 4 0 5-5 7-9','question-yi':'M2 14 26 3','confirmation-en':'M2 6c4 0 4 7 8 7s4-7 8-7 4 7 8 7','dissatisfaction-hnn':'M2 6h8l5 8h11'};
+const PAUSES=[200,500,800,1000,1500,2000,3000,5000,10000];
+const SCENES=[
+ {tab:'Đọc kịch bản',title:'Tìm giọng, thêm cảm xúc, xuất file.',text:'Agent nghe hiểu yêu cầu, tự chọn giọng trong kho rồi trả tệp WAV về dự án của bạn.',ask:'Tìm giúp tôi 5 giọng nữ tiếng Việt truyền cảm rồi đọc đoạn kịch bản review này, thêm biểu cảm tự nhiên và tải file WAV về thư mục audio/.',tools:['search_voices','auto_insert_emotions','text_to_speech'],done:'Xong. Đây là 5 giọng hợp với kịch bản, bản đọc đã nằm trong thư mục audio/.',out:'wave'},
+ {tab:'Làm sách nói',title:'Tính phí trước, rồi mới đọc.',text:'Agent kiểm tra số dư và ước tính Credit trước khi gửi bản thảo dài. File hoàn chỉnh nằm trong Google Drive.',ask:'Kiểm tra số dư VoxLabs của tôi, ước tính chi phí đọc tệp truyen_chuong1.txt rồi gửi tạo Voice Dài lưu thẳng vào Google Drive.',tools:['get_account_balance','estimate_credits','create_long_voice_job'],done:'Số dư đủ cho chương này. Tôi đã gửi tác vụ, file sẽ vào thư mục VoxLabs Voice Dài.',out:'job'},
+ {tab:'Lồng phụ đề',title:'Khớp từng mốc thời gian.',text:'Đưa tệp SRT, VTT hoặc ASS. Mỗi câu được đọc đúng vị trí của nó trên timeline.',ask:'Chuyển tệp phụ đề video.srt thành âm thanh giọng nam trầm khớp mốc thời gian và gửi tôi link tải file WAV.',tools:['search_voices','subtitles_to_speech'],done:'Đã khớp giọng đọc với phụ đề. Link tải có hiệu lực trong 60 phút.',out:'cues'}
+];
+const CODE={
+ python:['Python',`from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://voxlabs.top/v1",
+    api_key="sk_vio_YOUR_API_KEY"
+)
+res = client.audio.speech.create(
+    model="viofree-tts-1",
+    voice="adam-11labs-vi",
+    input="Xin chào thế giới!"
+)
+res.stream_to_file("speech.wav")`],
+ curl:['cURL',`curl -X POST "https://voxlabs.top/v1/tts" \\
+  -H "Authorization: Bearer sk_vio_YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"text":"Xin chào từ VoxLabs API!","sample":"theanh28-nu","speed":1.0,"guidance":2.8}' \\
+  --output speech.wav`],
+ eleven:['ElevenLabs',`# ElevenLabs v3 / v4, tới 20.000 ký tự
+curl -X POST "https://voxlabs.top/v1/voice-v2/generate" \\
+  -H "Authorization: Bearer sk_vio_YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"modelId":"eleven_v4","voiceId":"VOICE_ID","text":"[excited] Xin chào từ ElevenLabs v4!"}' \\
+  --output voice_v4.mp3`],
+ mcp:['MCP',`{
+  "mcpServers": {
+    "voxlabs": {
+      "url": "https://voxlabs.top/mcp",
+      "headers": {
+        "Authorization": "Bearer sk_vio_YOUR_API_KEY"
+      }
+    }
+  }
+}`]
+};
+/* [tên, credit, giá, ký tự/lần, luồng, API] */
+const TERMS={
+ m:{label:'Tháng',exp:'30 ngày',per:'30 ngày',p:[['Starter',200000,49000,20000,1,0],['Basic',500000,99000,50000,2,0],['Creator',1000000,169000,100000,3,1],['Pro',2000000,289000,200000,5,1],['Business',5000000,649000,300000,10,1]]},
+ q:{label:'Quý',tag:'+10%',exp:'90 ngày',per:'90 ngày',p:[['Starter',660000,147000,30000,1,0],['Basic',1650000,297000,60000,2,0],['Creator',3300000,507000,120000,4,1],['Pro',6600000,867000,250000,6,1],['Business',16500000,1947000,350000,12,1]]},
+ y:{label:'Năm',tag:'+20%',exp:'365 ngày',per:'365 ngày',p:[['Starter',2880000,588000,40000,2,0],['Basic',7200000,1188000,80000,3,0],['Creator',14400000,2028000,150000,5,1],['Pro',28800000,3468000,300000,8,1],['Business',66000000,7788000,500000,15,1]]},
+ l:{label:'Vĩnh viễn',exp:'Không hết hạn',per:'một lần',p:[['Starter',150000,59000,20000,1,0],['Basic',400000,129000,50000,2,0],['Creator',800000,199000,100000,3,1],['Pro',1500000,349000,200000,5,1],['Business',4000000,799000,300000,10,1]]}
+};
+const FAQ=[
+ ['Credit dùng được trong bao lâu?','Tùy gói: Tháng 30 ngày, Quý 90 ngày, Năm 365 ngày, Vĩnh viễn không hết hạn, tính từ ngày kích hoạt. Mua nhiều gói được cộng dồn, hệ thống trừ Credit của gói sắp hết hạn trước.'],
+ ['1 Credit đọc được bao nhiêu ký tự?','1 Credit bằng 1 ký tự hiệu dụng với giọng VoxLabs Neural. Cụm lặp dưới 5 từ trong cùng một câu chỉ tính một lần. Voice Dài tính 1,2 Credit mỗi ký tự, ElevenLabs tính 2 Credit.'],
+ ['Chuyển khoản bao lâu thì nhận được Credit?','Thường sau 5 đến 60 giây. Quét mã VietQR đã điền sẵn số tiền và nội dung, hệ thống đối soát tự động 24/7.'],
+ ['Tôi có được dùng cho YouTube, TikTok và mục đích thương mại không?','Có. Các gói Credit đều hỗ trợ quyền sử dụng thương mại, gồm bật kiếm tiền YouTube và TikTok, sách nói, video và tích hợp qua REST API hoặc MCP.'],
+ ['Tạo lỗi thì có mất Credit không?','Không. Nếu máy chủ lỗi và không trả về âm thanh, hoặc Voice Dài bị hủy giữa chừng, Credit của phần chưa đọc được hoàn tự động.']
+];
+
+/* ---------- Tiện ích ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const vn=n=>Math.round(n).toLocaleString('vi-VN');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const icon=(n,c='size-5')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('opacity-0','translate-y-6');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('opacity-0','translate-y-6'),4200)}
+const DEMO='Bản xem trước giao diện: hiệu ứng chạy thử, chưa nối âm thanh.';
+
+/* Điểm nối backend: nghe sự kiện này để phát mẫu giọng hoặc gọi API tạo giọng.
+   document.addEventListener('vox:play', e => e.detail)  // {type:'preview'|'generate', voice, text, speed} */
+function emit(detail){return document.dispatchEvent(new CustomEvent('vox:play',{detail,cancelable:true}))}
+
+/* ---------- Thanh điệu tiếng Việt ---------- */
+const TONE={ngang:[[0,.5],[1,.5]],huyen:[[0,.42],[1,.12]],sac:[[0,.48],[.4,.55],[1,.95]],hoi:[[0,.45],[.5,.1],[1,.42]],nga:[[0,.5],[.42,.3],[.56,.52],[1,.98]],nang:[[0,.42],[.62,.05]]};
+/* nội suy trơn giữa các mốc cao độ */
+function pitch(p,u){let i=0;while(i<p.length-2&&u>p[i+1][0])i++;const k=j=>{const a=p[Math.max(0,j-1)],b=p[Math.min(p.length-1,j+1)],e=p[j];return j===0||j===p.length-1?(b[1]-a[1])/(b[0]-a[0])*.6:(e[1]-a[1])*(b[1]-e[1])<=0?0:(b[1]-a[1])/(b[0]-a[0])},[x0,y0]=p[i],[x1,y1]=p[i+1],h=x1-x0,s=Math.min(1,(u-x0)/h),s2=s*s,s3=s2*s;return(2*s3-3*s2+1)*y0+(s3-2*s2+s)*h*k(i)+(3*s2-2*s3)*y1+(s3-s2)*h*k(i+1)}
+function toneOf(w){const d=w.normalize('NFD');return d.includes('\u0301')?'sac':d.includes('\u0300')?'huyen':d.includes('\u0309')?'hoi':d.includes('\u0303')?'nga':d.includes('\u0323')?'nang':'ngang'}
+const words=t=>t.replace(/\[[^\]]*\]|\(\(=\d+\)\)/g,' ').match(/[\p{L}\p{M}\d]+/gu)||[];
+function fit(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return[x,r.width,r.height]}
+function drawTones(c,list,cell,prog,size=13){
+ const[x,w,h]=fit(c);if(!w)return;const n=Math.max(1,Math.floor(w/cell)),head=Math.min(list.length,Math.max(1,Math.ceil(prog*list.length)));
+ const from=prog<1?Math.max(0,Math.min(head-Math.ceil(n*.6),list.length-n)):Math.max(0,list.length-n);
+ const show=list.slice(from,from+n),x0=list.length<n&&c.id==='heroTone'?(w-show.length*cell)/2:0,top=8,H=h-size-20;
+ x.textAlign='center';x.font=`500 ${size}px "Be Vietnam Pro",sans-serif`;x.lineCap=x.lineJoin='round';
+ show.forEach((s,i)=>{const X=x0+i*cell,p=Math.max(0,Math.min(1,prog*list.length-(i+from)));
+  const pts=TONE[toneOf(s)],pad=cell*.16,W=cell-pad*2;
+  const path=lim=>{x.beginPath();const end=Math.min(lim,pts.at(-1)[0]);for(let k=0;k<=18;k++){const u=end*k/18;x.lineTo(X+pad+u*W,top+(1-pitch(pts,u))*H)}x.stroke()};
+  x.lineWidth=cell>70?5:3;x.strokeStyle=css('--c-line');path(1);
+  if(p>0){x.strokeStyle=css('--c-tone');path(p)}
+  x.fillStyle=p>0?css('--c-ink2'):css('--c-ink3');x.fillText(s.length>9?s.slice(0,8)+'…':s,X+cell/2,h-6,cell-2)})}
+function sweep(ms,draw,end){if(still.matches){draw(1);end&&end();return()=>{}}let t0,on=true;const f=t=>{if(!on)return;t0??=t;const p=Math.min(1,(t-t0)/ms);draw(p);p<1?requestAnimationFrame(f):end&&end()};requestAnimationFrame(f);return()=>{on=false}}
+
+const hero=$('#heroTone'),heroWords=['Giọng','nói','A','I','tiếng','Việt'];let heroP=0;
+const drawHero=()=>drawTones(hero,heroWords,Math.min(112,hero.clientWidth/6),heroP,14);
+
+/* ---------- Hình ảnh cho từng giọng ---------- */
+const TAU=Math.PI*2,n1=(a,t)=>Math.sin(a*1.7+t*2.1)*.5+Math.sin(a*3.1-t*1.3)*.3+Math.sin(a*.7+t*3.7)*.2;
+const VIZ={
+ ring(x,w,h,t,a){const r=Math.min(w,h)*.22,g=x.createConicGradient(t*.8,w/2,h/2);['#7c5cff','#2f7bff','#29c5f6','#7c5cff'].forEach((c,i)=>g.addColorStop(i/3,c));x.strokeStyle=g;[[34,.18],[22,.4],[12,1]].forEach(([l,o])=>{x.globalAlpha=o;x.lineWidth=l*(1+a*.5);x.beginPath();for(let i=0;i<=120;i++){const k=i/120*TAU,R=r+n1(Math.cos(k)*2+Math.sin(k),t)*a*16;x.lineTo(w/2+Math.cos(k)*R,h/2+Math.sin(k)*R)}x.closePath();x.stroke()});x.globalAlpha=1},
+ bars(x,w,h,t,a){const n=23,W=Math.min(w*.72,340),s=W/n;for(let i=0;i<n;i++){const e=Math.sin(i/(n-1)*Math.PI),H=10+e*h*(.1+.3*a)*(.45+Math.abs(n1(i*.8,t*1.6)));x.fillStyle=`hsl(${14+i*1.4} 90% ${56+e*8}%)`;x.beginPath();x.roundRect((w-W)/2+i*s+s*.2,h/2-H/2,s*.6,H,s*.3);x.fill()}},
+ waves(x,w,h,t,a){for(let l=0;l<9;l++){x.strokeStyle=`hsl(${168+l*7} 65% 55% / ${.25+l*.08})`;x.lineWidth=2;x.beginPath();for(let i=0;i<=80;i++){const u=i/80,e=Math.sin(u*Math.PI)**2;x.lineTo(w*(.1+.8*u),h*.5+(l-4)*7+Math.sin(u*9+t*1.4+l*.35)*e*h*(.05+.15*a))}x.stroke()}},
+ tones(x,w,h,t,a,ink){const k=Object.keys(TONE),W=Math.min(w*.8,390),c=W/6,H=h*.24,p=(t*.9)%7;x.lineCap=x.lineJoin='round';k.forEach((n,i)=>{const X=(w-W)/2+i*c+c*.18,on=a>.6?Math.max(0,1-Math.abs(p-i-.5)):.55;x.lineWidth=6;x.strokeStyle=ink;x.globalAlpha=.14;const d=()=>{x.beginPath();const e=TONE[n].at(-1)[0];for(let q=0;q<=18;q++){const u=e*q/18;x.lineTo(X+u*c*.64,h/2+H/2-pitch(TONE[n],u)*H)}x.stroke()};d();x.strokeStyle='#ff7ab6';x.globalAlpha=.25+on*.75;d()});x.globalAlpha=1;x.fillStyle=ink;x.globalAlpha=.65;x.textAlign='center';x.font='500 13px "Be Vietnam Pro",sans-serif';['ngang','huyền','sắc','hỏi','ngã','nặng'].forEach((s,i)=>x.fillText(s,(w-W)/2+i*c+c/2,h/2+H/2+34));x.globalAlpha=1},
+ dots(x,w,h,t,a){const n=19,m=13,s=Math.min(w*.7/n,17);for(let i=0;i<n;i++)for(let j=0;j<m;j++){const dx=i-(n-1)/2,dy=j-(m-1)/2,d=Math.hypot(dx,dy*1.3),v=Math.max(0,Math.sin(d*.75-t*3)*(.35+a*.65)+.25)*Math.max(0,1-d/11);x.fillStyle=`hsl(${42-d*2} 95% 60% / ${.14+v})`;x.beginPath();x.arc(w/2+dx*s,h/2+dy*s,1.6+v*s*.34,0,TAU);x.fill()}},
+ pair(x,w,h,t,a){const r=Math.min(w,h)*.14;x.globalCompositeOperation='source-over';[['#5aa8ff',-1],['#c58bff',1]].forEach(([c,s])=>{const X=w/2+s*r*(.95-a*.2*Math.sin(t*2)),R=r*(1+a*.25*Math.max(0,Math.sin(t*3+(s>0?Math.PI:0)))),Y=h/2+Math.sin(t*1.5+s)*6;const g=x.createRadialGradient(X-R*.3,Y-R*.35,R*.1,X,Y,R*1.35);g.addColorStop(0,'#fff');g.addColorStop(.35,c);g.addColorStop(.72,c+'aa');g.addColorStop(1,c+'00');x.fillStyle=g;x.beginPath();x.arc(X,Y,R*1.35,0,TAU);x.fill()})},
+ ripple(x,w,h,t,a){const M=Math.min(w,h)*.4;for(let i=0;i<8;i++){const p=((i/8+t*(.05+a*.13))%1);x.strokeStyle=`hsl(${205+p*50} 85% 62% / ${(1-p)*.9})`;x.lineWidth=1.5+(1-p)*3;x.beginPath();x.ellipse(w/2,h/2,M*p*1.25,M*p*.8,0,0,TAU);x.stroke()}},
+ ticks(x,w,h,t,a){const n=72,r=Math.min(w,h)*.17;x.lineCap='round';x.lineWidth=3;for(let i=0;i<n;i++){const k=i/n*TAU-Math.PI/2,l=8+Math.abs(n1(Math.cos(k)*3+Math.sin(k)*2,t*1.4))*(18+a*52);x.strokeStyle=`hsl(${130+Math.sin(k)*25} 55% 58%)`;x.beginPath();x.moveTo(w/2+Math.cos(k)*r,h/2+Math.sin(k)*r);x.lineTo(w/2+Math.cos(k)*(r+l),h/2+Math.sin(k)*(r+l));x.stroke()}},
+ curtain(x,w,h,t){const s=11,n=Math.ceil(w/s),col=['#7c5cff','#29c5f6','#f56138','#ff7ab6','#4cc38a'];for(let i=0;i<n;i++){const u=i/n,e=.12+.88*Math.abs(u-.5)*2,H=h*(.25+.75*Math.abs(n1(i*.16,t*.35)))*e,c=col[Math.floor((u*5+Math.sin(i*.5)*.5+5)%5)],g=x.createLinearGradient(0,h/2-H/2,0,h/2+H/2);g.addColorStop(0,c+'00');g.addColorStop(.5,c);g.addColorStop(1,c+'00');x.globalAlpha=.75*e;x.fillStyle=g;x.fillRect(i*s,h/2-H/2,s-3,H)}x.globalAlpha=1}
+};
+const live=new Map(),seen=new IntersectionObserver(es=>es.forEach(e=>{const o=live.get(e.target);if(o){o.on=e.isIntersecting;if(o.on)paint(e.target,o,o.t)}}));
+function paint(c,o,t){const[x,w,h]=fit(c);if(w)VIZ[o.name](x,w,h,t,o.a,css('--c-ink'))}
+function watch(c){live.set(c,{name:c.dataset.viz,on:false,a:.3,goal:.3,t:live.size*2+1});seen.observe(c)}
+let last=0;(function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!still.matches&&!document.documentElement.dataset.vt)live.forEach((o,c)=>{if(!o.on)return;o.a+=(o.goal-o.a)*.08;o.t+=dt*(.5+o.a);paint(c,o,o.t)});requestAnimationFrame(loop)})(0);
+
+/* ---------- Chuyển động ---------- */
+/* phông chữ sẵn sàng, chờ tối đa 1 giây */
+const fontsIn=Promise.race([document.fonts?.ready,new Promise(r=>setTimeout(r,1000))]);
+const EASE='cubic-bezier(.16,1,.3,1)',seenOnce=new WeakMap();
+const io=new IntersectionObserver(es=>{let k=0;es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);seenOnce.get(e.target)?.(k++)})},{threshold:.12});
+/* chờ phần tử vào khung nhìn rồi chạy fn(thứ tự trong lượt) */
+function onSee(el,fn){seenOnce.set(el,fn);io.observe(el)}
+function enter(list,gap=70,fn){if(still.matches)return;list.forEach(el=>{el.style.opacity=0;onSee(el,k=>{el.style.opacity='';el.animate([{opacity:0,transform:'translateY(56px) scale(.95)'},{opacity:1,transform:'none'}],{duration:900,delay:k*gap,easing:EASE,fill:'backwards'});fn&&fn(el)})})}
+/* mỗi chữ trong tiêu đề đi vào theo đúng hướng thanh điệu của nó */
+const MOVE={ngang:['-.45em 0'],huyen:['-.2em -.4em'],sac:['-.2em .6em'],hoi:['0 -.35em','0 .16em'],nga:['-.1em .5em','0 -.12em'],nang:['0 -.6em','0 .07em']};
+function split(h){if($('.tw',h))return;[...h.childNodes].forEach(n=>{if(n.nodeType!==3)return;const f=document.createDocumentFragment();n.data.split(/(\s+)/).forEach(w=>{if(!w)return;if(/^\s+$/.test(w))return f.append(' ');const s=document.createElement('span');s.className='tw';s.textContent=w;f.append(s)});n.replaceWith(f)})}
+function speak(h,gap=70){h.style.opacity='';if(still.matches)return;split(h);$$('.tw',h).forEach((s,i)=>{const m=MOVE[toneOf(s.textContent)].map(v=>`translate(${v.split(' ').join(',')})`);
+ s.animate([{opacity:0,transform:m[0]},...(m[1]?[{opacity:1,transform:m[1],offset:.45}]:[]),{opacity:1,transform:'none'}],{duration:m[1]?1000:850,delay:i*gap,easing:m[1]?'ease-out':EASE,fill:'backwards'})})}
+/* cuộn mượt; không có Lenis hoặc người dùng tắt chuyển động thì dùng cuộn của trình duyệt */
+let lenis=null;
+function go(sel){const el=$(sel);if(!el)return;const y=sel==='#main'?0:el.getBoundingClientRect().top+scrollY-96;if(lenis){lenis.start();lenis.scrollTo(y,{duration:1.3,easing:x=>1-(1-x)**4,force:true})}else scrollTo({top:y,behavior:still.matches?'auto':'smooth'})}
+/* nền tab trượt theo mục đang chọn */
+function glide(box,cls){box.classList.add('glide');const i=document.createElement('i');i.className='thumb '+cls;i.setAttribute('aria-hidden','true');box.prepend(i);
+ const move=()=>{const b=$('[aria-selected=true],[aria-pressed=true]',box);if(b){i.style.width=b.offsetWidth+'px';i.style.height=b.offsetHeight+'px';i.style.translate=`${b.offsetLeft}px ${b.offsetTop}px`}};
+ new MutationObserver(move).observe(box,{subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed']});const ro=new ResizeObserver(move);ro.observe(box);$$('button',box).forEach(b=>ro.observe(b));move()}
+
+/* ---------- Kho giọng ---------- */
+const saved=new Set(store.get('vox_saved',[]));let filter='Tất cả',playing=null,stopT;
+const FILTERS=[['Tất cả',()=>true],...['Kể chuyện','Tin tức','Hội thoại','TikTok'].map(u=>[u,v=>v.use===u]),['Giọng nữ',v=>v.g==='Nữ'],['Giọng nam',v=>v.g==='Nam'],['Đã lưu',v=>saved.has(v.id)]];
+function renderFilters(){$('#filters').innerHTML=FILTERS.map(([n,f])=>`<button data-f="${n}" aria-pressed="${n===filter}" class="pill pill-soft shrink-0 px-[18px] aria-pressed:bg-btn aria-pressed:text-btnink">${n}<span class="text-sm opacity-60">${VOICES.filter(f).length}</span></button>`).join('')}
+function renderTiles(){
+ $$('#tiles canvas').forEach(c=>{seen.unobserve(c);live.delete(c)});playing=null;clearTimeout(stopT);
+ const list=VOICES.filter(FILTERS.find(f=>f[0]===filter)[1]);
+ $('#tiles').innerHTML=list.map(v=>`<article data-v="${v.id}" class="relative flex h-[400px] flex-col justify-between overflow-hidden rounded-tile bg-stage p-5 max-sm:w-[86%] max-sm:shrink-0 max-sm:snap-start sm:h-[440px]">
+  <canvas data-viz="${v.viz}" class="absolute left-0 top-10 h-[250px] w-full sm:h-[290px]" aria-hidden="true"></canvas>
+  <div class="relative flex items-start justify-between"><span class="rounded-full bg-raise px-4 py-2 text-sm">${v.use}</span>
+   <button data-save class="round-btn" aria-pressed="${saved.has(v.id)}" aria-label="Lưu giọng ${v.name}" style="--fill:${saved.has(v.id)?'currentColor':'none'}">${icon('save')}</button></div>
+  <div class="relative"><p class="mb-3 max-w-[30ch] text-sm text-ink2">${v.desc}</p>
+   <div class="flex items-center gap-2"><h3 class="mr-auto h-10 min-w-0 truncate rounded-full bg-raise px-3.5 leading-10 font-medium max-sm:text-[15px] sm:px-[18px]">${v.name}</h3>
+   <button data-use class="round-btn" aria-label="Dùng giọng ${v.name} trong studio" title="Dùng giọng này">${icon('use')}</button>
+   <button data-play class="round-btn bg-btn text-btnink hover:bg-btn hover:opacity-85" aria-label="Nghe thử giọng ${v.name}">${icon('play')}</button></div></div></article>`).join('')
+ +(filter==='Tất cả'?`<button data-open="login" class="flex h-[400px] flex-col justify-between rounded-tile bg-stage p-7 max-sm:w-[86%] max-sm:shrink-0 max-sm:snap-start sm:h-[440px] text-left transition-colors hover:bg-hover"><span class="heading text-[clamp(56px,6vw,88px)]">+532</span><span><b class="block text-xl font-medium">giọng tiếng Việt khác</b><span class="mt-1 block text-ink2">Đăng nhập để mở toàn bộ kho và lọc theo vùng miền, phong cách.</span></span></button>`:'')
+ +(!list.length?`<p class="col-span-full rounded-tile bg-stage p-10 max-sm:w-full text-center text-ink2">Chưa lưu giọng nào. Bấm biểu tượng đánh dấu ở góc mỗi giọng để giữ lại đây.</p>`:'');
+ $$('#tiles canvas').forEach(watch);/* dải vuốt trên điện thoại: chỉ hai thẻ đầu có hiệu ứng vào, thẻ sau luôn hiện sẵn */
+ enter($$('#tiles>*').slice(0,innerWidth<640?2:99),70,c=>{const o=live.get($('canvas',c));if(o)o.a=1.1})}
+function stopVoice(){if(!playing)return;const b=$('[data-play]',playing);if(b){b.innerHTML=icon('play');b.setAttribute('aria-label',b.getAttribute('aria-label').replace('Dừng','Nghe thử'))}const o=live.get($('canvas',playing));if(o)o.goal=.3;playing=null;clearTimeout(stopT)}
+$('#filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderFilters();renderTiles();$('#tiles').scrollLeft=0;$(`[data-f="${filter}"]`).focus({preventScroll:true})}};
+$('#tiles').onclick=e=>{const t=e.target.closest('[data-v]');if(!t)return;const v=VOICES.find(o=>o.id===t.dataset.v);
+ if(e.target.closest('[data-play]')){const same=playing===t;stopVoice();if(same)return;playing=t;const b=$('[data-play]',t);b.innerHTML=icon('pause');b.setAttribute('aria-label','Dừng giọng '+v.name);live.get($('canvas',t)).goal=1;stopT=setTimeout(stopVoice,6000);if(emit({type:'preview',voice:v.id}))toast(DEMO)}
+ else if(e.target.closest('[data-save]')){const b=e.target.closest('[data-save]');saved.has(v.id)?saved.delete(v.id):saved.add(v.id);store.set('vox_saved',[...saved]);b.style.setProperty('--fill',saved.has(v.id)?'currentColor':'none');b.setAttribute('aria-pressed',saved.has(v.id));renderFilters();if(filter==='Đã lưu')renderTiles()}
+ else if(e.target.closest('[data-use]')){useVoice(v.id)}};
+$('#tiles').addEventListener('pointerover',e=>{const t=e.target.closest('[data-v]');if(t&&t!==playing)live.get($('canvas',t)).goal=.62});
+$('#tiles').addEventListener('pointerout',e=>{const t=e.target.closest('[data-v]');if(t&&t!==playing&&!t.contains(e.relatedTarget))live.get($('canvas',t)).goal=.3});
+
+/* ---------- Studio ---------- */
+const text=$('#text'),toneC=$('#tone');let mode='quick',draft={quick:SAMPLES[0][1],long:LONG},toneP=1,cancel=null;
+const time=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;
+function drawStudio(){drawTones(toneC,words(text.value),52,toneP,13)}
+function refresh(){const n=text.value.length,s=n/15/ +$('#speed').value,w=text.value.trim()?text.value.trim().split(/\s+/).length:0,over=mode==='quick'?n>200:w>55000||n>320000;
+ $('#count').textContent=mode==='quick'?`${vn(n)} / 200 ký tự`:`${vn(w)} / 55.000 từ`;$('#count').classList.toggle('text-red-500',over);
+ const row=(a,b)=>`<div class="flex justify-between"><dt class="text-ink2">${a}</dt><dd class="tabular-nums">${b}</dd></div>`;
+ $('#metrics').innerHTML=row('Thời lượng ước tính',s>=3600?vn(s/3600)+' giờ':time(s))+(mode==='long'?row('Phí ước tính',vn(Math.ceil(n*1.2))+' Credit'):'')+row('Định dạng','WAV 24kHz');
+ $('#make').disabled=!w||over;$('#make').style.opacity=!w||over?.45:'';
+ $('#makeNote').textContent=over?(mode==='quick'?'Bản dùng thử đọc tối đa 200 ký tự. Rút gọn văn bản hoặc đăng nhập để đọc tới 4.500 ký tự.':'Voice Dài nhận tối đa 55.000 từ mỗi lần. Hãy chia bản thảo thành nhiều phần.'):mode==='quick'?'Đăng nhập để đọc tới 4.500 ký tự mỗi lần.':'File được lưu vào thư mục VoxLabs Voice Dài.';
+ drawStudio()}
+function setMode(m){draft[mode]=text.value;mode=m;text.value=draft[m];cancel&&cancel();toneP=1;$$('[data-mode]').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===m));
+ $('#modeNote').textContent=m==='quick'?'Tạo âm thanh tức thì':'Chạy ngầm, tự ghép và tải lên Google Drive';label();
+ $('#samples').innerHTML=m==='quick'?SAMPLES.map((s,i)=>`<button data-s="${i}" class="pill pill-soft h-9 shrink-0 px-4 text-sm">${s[0]}</button>`).join(''):`<button data-file class="pill pill-soft h-9 shrink-0 px-4 text-sm">Tải tệp .TXT hoặc .MD</button><button data-s="long" class="pill pill-soft h-9 shrink-0 px-4 text-sm">Truyện mẫu</button>`;refresh()}
+function label(){$('#make').textContent=mode==='quick'?'Tạo giọng nói':'Đăng nhập để tạo Voice Dài'}
+function useVoice(id){$('#voice').value=id;$('#voice').onchange();go('#studio');toast('Đã chọn giọng '+VOICES.find(v=>v.id===id).name)}
+$('#voice').innerHTML=VOICES.map(v=>`<option value="${v.id}">${v.name} (${v.g.toLowerCase()})</option>`).join('');
+const HUE={ring:'#2f7bff',bars:'#f5803a',waves:'#2fb8a0',tones:'#ff7ab6',dots:'#e5a51e',pair:'#a98bff',ripple:'#4aa3e8',ticks:'#5cc46a'};
+const eq=v=>{const s=[...v.id].reduce((a,c)=>(a*31+c.charCodeAt(0))%9973,7);return`<span class="eq" style="color:${HUE[v.viz]}" aria-hidden="true">${[0,1,2,3,4].map(i=>`<i style="height:${35+(s*(i+3)*7)%60}%"></i>`).join('')}</span>`};
+$('#voices').innerHTML=VOICES.map((v,i)=>`<button role="option" data-item data-voice="${v.id}" style="--i:${i}" class="group flex items-center gap-3 px-2.5 py-2 text-left"><span class="chipeq" style="color:${HUE[v.viz]}">${eq(v)}</span><span class="min-w-0 grow"><b class="block truncate font-medium">${v.name}</b><span class="block text-sm text-ink2">${v.use}, giọng ${v.g.toLowerCase()}</span></span>${icon('check','size-5 shrink-0 text-tone opacity-0 group-aria-selected:opacity-100')}</button>`).join('');
+$('#voice').onchange=()=>{const v=VOICES.find(o=>o.id===$('#voice').value);$('#voiceDesc').textContent=v.desc;$('#voiceNow').innerHTML=eq(v)+`<span class="truncate">${v.name}</span>`;$$('#voices [role=option]').forEach(b=>b.setAttribute('aria-selected',b.dataset.voice===v.id))};$('#voice').onchange();
+$('#voices').onclick=e=>{const b=e.target.closest('[data-voice]');if(b){$('#voice').value=b.dataset.voice;$('#voice').onchange();closeMenus();$('#voiceBtn').focus({preventScroll:true})}};
+$('#speed').oninput=e=>{$('#speedOut').textContent=(+e.target.value).toFixed(2).replace(/0$/,'')+'x';refresh()};
+$('#samples').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('file'in b.dataset){const i=Object.assign(document.createElement('input'),{type:'file',accept:'.txt,.md,text/plain'});i.onchange=async()=>{if(i.files[0]){text.value=await i.files[0].text();refresh()}};i.click();return}text.value=b.dataset.s==='long'?LONG:SAMPLES[b.dataset.s][1];cancel&&cancel();toneP=1;label();refresh()};
+text.oninput=()=>{cancel&&cancel();cancel=null;toneP=1;label();refresh()};
+text.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#make').click()}};
+$('#make').onclick=()=>{if($('#make').disabled)return;if(mode==='long')return $('#login').showModal();cancel&&cancel();
+ if(emit({type:'generate',voice:$('#voice').value,text:text.value,speed:+$('#speed').value}))toast(DEMO);
+ $('#make').textContent='Đang đọc…';cancel=sweep(Math.min(9000,Math.max(1500,text.value.length/15*1000/ +$('#speed').value)),p=>{toneP=p;drawStudio()},()=>{label();cancel=null})};
+function insert(s){const a=text.selectionStart;if(a&&!/\s/.test(text.value[a-1]))s=' '+s;text.setRangeText(s,a,text.selectionEnd,'end');text.focus();text.oninput()}
+$('#emotions').innerHTML=EMO.map(([t,n],i)=>`<button data-item data-i="[${t}] " style="--i:${i}" class="flex items-center gap-2 whitespace-nowrap px-2 py-2.5 text-left text-[13px] sm:gap-2.5 sm:px-3 sm:text-sm"><svg class="h-[18px] w-6 sm:w-7 shrink-0 text-tone" viewBox="0 0 28 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CURVE[t]}"/></svg>${n}</button>`).join('');
+$('#pauses').innerHTML=PAUSES.map((p,i)=>`<button data-item data-i="((=${p})) " style="--i:${i}" class="px-3 py-2.5 text-center tabular-nums">${String(p/1000).replace('.',',')}s<span class="mx-auto mt-1.5 block h-1 rounded-full bg-tone" style="width:${Math.round(12+88*Math.log(p/200)/Math.log(50))}%"></span></button>`).join('');
+$$('#emotions,#pauses').forEach(p=>p.onclick=e=>{const b=e.target.closest('[data-i]');if(b){insert(b.dataset.i);closeMenus()}});
+$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+
+/* ---------- MCP ---------- */
+let sceneT=[];
+const OUT={
+ wave:`<div class="step flex items-center gap-4 rounded-2xl bg-stage p-4"><canvas data-viz="bars" class="h-14 min-w-0 grow" aria-hidden="true"></canvas><span class="font-mono text-xs text-ink2">audio/review.wav</span></div>`,
+ job:`<div class="step rounded-2xl bg-stage p-4"><div class="flex justify-between"><span>truyen_chuong1.wav</span><span class="text-ink2">Đang ghép</span></div><div class="mt-3 h-2 overflow-hidden rounded-full bg-hover"><div class="fillbar h-full w-3/5 rounded-full bg-tone"></div></div></div>`,
+ cues:`<div class="step grid gap-2 rounded-2xl bg-stage p-4 font-mono text-xs text-ink2">${[[2,34],[38,22],[63,33]].map(([l,w],i)=>`<div class="flex items-center gap-3"><span>00:0${i*3}</span><div class="relative h-6 grow rounded-lg bg-hover"><i class="fillbar absolute inset-y-0 rounded-lg bg-tone/70" style="left:${l}%;width:${w}%;animation-delay:${i*.35}s"></i></div></div>`).join('')}</div>`
+};
+function scene(i,run=true){sceneT.forEach(clearTimeout);sceneT=[];const s=SCENES[i];$$('#sceneTabs button').forEach((b,k)=>b.setAttribute('aria-selected',k===i));
+ $('#sceneTitle').textContent=s.title;if(run)speak($('#sceneTitle'));$('#sceneText').textContent=s.text;const el=$('#scene');$$('canvas',el).forEach(c=>{seen.unobserve(c);live.delete(c)});
+ const parts=[`<p class="step ml-auto max-w-[88%] rounded-3xl bg-tone/15 px-5 py-3">${s.ask}</p>`,
+  `<div class="step"><p class="text-sm text-ink2">Đã dùng VoxLabs MCP</p><div class="mt-2 flex flex-wrap gap-2">${s.tools.map(t=>`<code class="rounded-xl bg-stage px-3 py-1.5 font-mono text-xs">${t}</code>`).join('')}</div></div>`,OUT[s.out],`<p class="step">${s.done}</p>`];
+ const add=h=>{el.insertAdjacentHTML('beforeend',h);const c=el.lastElementChild.querySelector('canvas');if(c)watch(c)};
+ /* giữ sẵn chiều cao để trang không xô lệch khi các bước hiện dần */
+ el.style.minHeight='';el.innerHTML=parts.join('');el.style.minHeight=el.offsetHeight+'px';el.innerHTML='';
+ if(!run||still.matches)parts.forEach(add);else parts.forEach((h,k)=>sceneT.push(setTimeout(add,[0,700,1500,2100][k],h)))}
+$('#sceneTabs').innerHTML=SCENES.map((s,i)=>`<button role="tab" data-n="${i}" class="h-12 rounded-2xl px-4 font-medium whitespace-nowrap text-ink2 transition-colors aria-selected:bg-raise aria-selected:text-ink md:px-6">${s.tab}</button>`).join('');
+$('#sceneTabs').onclick=e=>{const b=e.target.closest('[data-n]');if(b)scene(+b.dataset.n)};
+scene(0,false);new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();scene(0)}},{threshold:.4}).observe($('#scene'));
+
+/* ---------- Code ---------- */
+let codeK='python';
+function code(k){codeK=k;$$('#codeTabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));$('#code').innerHTML=esc(CODE[k][1]).replace(/&quot;(.*?)&quot;/g,'<span class="text-tone">&quot;$1&quot;</span>').replace(/^#.*$/gm,'<span class="text-ink3">$&</span>')}
+$('#codeTabs').innerHTML=Object.entries(CODE).map(([k,v])=>`<button role="tab" data-k="${k}" class="h-10 shrink-0 rounded-full px-4 font-medium text-ink2 aria-selected:bg-raise aria-selected:text-ink">${v[0]}</button>`).join('');
+$('#codeTabs').onclick=e=>{const b=e.target.closest('[data-k]');if(b)code(b.dataset.k)};code('python');
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(CODE[codeK][1]);$('#copy').textContent='Đã sao chép'}catch{const a=document.createElement('textarea');a.value=CODE[codeK][1];a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();$('#copy').textContent=document.execCommand('copy')?'Đã sao chép':'Chưa sao chép được';a.remove()}setTimeout(()=>$('#copy').textContent='Sao chép',1800)};
+
+/* ---------- Bảng giá ---------- */
+let term='m',pick=2;
+let paid=null;
+$('#terms').innerHTML=Object.entries(TERMS).map(([k,v])=>`<button data-t="${k}" aria-pressed="false" class="h-11 rounded-2xl px-4 font-medium whitespace-nowrap text-ink2 aria-pressed:text-ink max-sm:px-2.5 max-sm:text-sm">${v.label}${v.tag?` <span class="text-sm text-ok max-sm:text-xs">${v.tag}</span>`:''}</button>`).join('');
+$('#plans').innerHTML=TERMS.m.p.map((p,i)=>`<button role="radio" data-p="${i}" class="grid grid-cols-[1fr_auto] items-center gap-x-4 rounded-3xl border border-line px-5 py-4 text-left transition-colors duration-300 hover:bg-stage aria-checked:border-ink aria-checked:bg-stage md:grid-cols-[1.2fr_1.3fr_1fr] md:px-6">
+  <span class="flex items-center gap-2 text-lg font-medium">${p[0]}${i===2?'<span class="rounded-full bg-tone/15 px-2.5 text-xs leading-6 font-normal text-tone">Đề xuất</span>':''}</span>
+  <span data-cr class="order-3 text-ink2 tabular-nums md:order-none"></span><span data-vnd class="text-right text-lg font-medium tabular-nums"></span></button>`).join('');
+/* chạy số từ giá trị cũ sang giá trị mới */
+function roll(el,to,unit,from=el._v??to){el._v=to;el._stop?.();const put=v=>el.textContent=vn(v)+unit;if(from===to)return put(to);el._stop=sweep(600,p=>put(p<1?Math.round((from+(to-from)*(1-(1-p)**4))/1000)*1000:to))}
+function price(){const T=TERMS[term];
+ $$('#terms button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===term));
+ $$('#plans button').forEach((b,i)=>{b.setAttribute('aria-checked',i===pick);b.tabIndex=i===pick?0:-1;roll($('[data-cr]',b),T.p[i][1],' Credit');roll($('[data-vnd]',b),T.p[i][2],'đ')});
+ const p=T.p[pick],hrs=p[1]/15/3600;let k=0;const li=(s,ok=1)=>`<li class="step flex gap-3 ${ok?'':'text-ink3'}" style="animation-delay:${k++*50}ms">${icon(ok?'check':'close','mt-0.5 size-5 shrink-0 '+(ok?'text-ok':''))}<span>${s}</span></li>`;
+ $('#plan').innerHTML=`<h3 class="text-lg font-medium">${p[0]} ${T.label.toLowerCase()}</h3><p id="paid" class="heading mt-4 text-[clamp(44px,5vw,64px)] tabular-nums"></p><p class="text-ink2 max-md:text-sm">${T.per==='một lần'?'Trả một lần, Credit không hết hạn':'Dùng trong '+T.per}</p>
+ <ul class="mt-7 mb-8 grid gap-3">${li(`${vn(p[1])} Credit, khoảng ${vn(hrs)} giờ âm thanh`)}${li(`Tới ${vn(p[3])} ký tự mỗi lần`)}${li(`${p[4]} luồng chạy cùng lúc`)}${li(p[5]?'Có REST API, ưu tiên cao':'Chưa gồm REST API',p[5])}</ul>
+ <button data-open="login" class="pill pill-main mt-auto h-13 w-full text-base">Chọn gói ${p[0]}</button><p class="mt-3 text-center text-sm text-ink2">Thanh toán VietQR, Credit cộng tự động.</p>`;
+ roll($('#paid'),p[2],'đ',paid??p[2]);if(paid!==null)$('#planSay').textContent=`${p[0]} ${T.label}, ${vn(p[2])}đ, ${vn(p[1])} Credit`;paid=p[2]}
+$('#terms').onclick=e=>{const b=e.target.closest('[data-t]');if(b){term=b.dataset.t;price();$(`[data-t=${term}]`).focus({preventScroll:true})}};
+$('#plans').onclick=e=>{const b=e.target.closest('[data-p]');if(b){pick=+b.dataset.p;price();$(`[data-p="${pick}"]`).focus({preventScroll:true})}};
+$('#plans').onkeydown=e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();pick=(pick+d+5)%5;price();$(`[data-p="${pick}"]`).focus()}};
+$('#faq').innerHTML=FAQ.map(([q,a])=>`<details class="faq border-b border-line"><summary class="flex list-none items-center justify-between gap-6 py-5 text-[17px] font-medium">${q}${icon('plus','plus size-5 shrink-0 text-ink2')}</summary><p class="max-w-[62ch] pb-6 text-ink2">${a}</p></details>`).join('');
+
+/* ---------- Menu, hộp thoại, tìm kiếm ---------- */
+function closeMenus(x){$$('[data-menu]').forEach(m=>{if(m!==x){$('[data-panel]',m).hidden=true;$('button',m).setAttribute('aria-expanded','false')}})}
+function openMenu(m,to){closeMenus(m);const p=$('[data-panel]',m);p.hidden=false;p.style.top=p.style.bottom='';
+ /* không đủ chỗ phía trên thì mở xuống dưới */
+ if(p.classList.contains('bottom-13')&&m.getBoundingClientRect().top-p.offsetHeight<84){p.style.bottom='auto';p.style.top='52px'}
+ $('button',m).setAttribute('aria-expanded','true');
+ const it=$$('[data-item]',p),cur=$('[aria-selected=true]',p);if(cur)p.scrollTop=cur.offsetTop-p.clientHeight/2+cur.offsetHeight/2;if(to!=null)(cur||it.at(to)).focus({preventScroll:true})}
+const canHover=matchMedia('(hover:hover) and (pointer:fine)');
+$$('[data-menu]').forEach(m=>{const b=$('button',m),p=$('[data-panel]',m);let t;
+ b.onclick=e=>{const hov='hover'in m.dataset&&canHover.matches&&e.detail>0;p.hidden||hov?openMenu(m,e.detail===0?0:null):closeMenus()};
+ if('hover'in m.dataset){m.onpointerenter=e=>{if(e.pointerType!=='mouse')return;clearTimeout(t);t=setTimeout(()=>p.hidden&&openMenu(m),60)};m.onpointerleave=e=>{if(e.pointerType!=='mouse')return;clearTimeout(t);t=setTimeout(()=>closeMenus(),220)}}
+ m.onkeydown=e=>{const it=$$('[data-item]',p);if(p.hidden){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openMenu(m,e.key==='ArrowUp'?-1:0)}return}
+  const cols=it.filter(x=>x.offsetTop===it[0].offsetTop).length,i=it.indexOf(document.activeElement),n=it.length,k={ArrowDown:i<0?0:i+cols,ArrowUp:i<0?n-1:i-cols,ArrowRight:cols>1?i+1:null,ArrowLeft:cols>1?i-1:null,Home:0,End:n-1}[e.key];
+  if(k!=null){e.preventDefault();const el=it[(k+n)%n];el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
+  if(e.key==='Escape'){e.stopPropagation();closeMenus();b.focus()}if(e.key==='Tab')closeMenus()};
+ /* nền sáng trượt theo mục đang trỏ */
+ const l=p.matches('[data-list]')?p:$('[data-list]',p),h=document.createElement('i');h.className='hl';h.setAttribute('aria-hidden','true');l.prepend(h);
+ const to=e=>{const a=e.target.closest('[data-item]');if(!a)return;if(h.style.opacity!=='1')h.style.transition='opacity .2s';h.style.translate=`${a.offsetLeft}px ${a.offsetTop}px`;h.style.width=a.offsetWidth+'px';h.style.height=a.offsetHeight+'px';h.offsetWidth;h.style.transition='';h.style.opacity=1;
+};
+ l.addEventListener('pointerover',to);l.addEventListener('focusin',to);l.addEventListener('pointerleave',()=>h.style.opacity=0)});
+
+/* ---------- Sóng trên nút ---------- */
+const WAVY='button:not(#pull),a.pill,[data-item]',pools=new WeakMap();
+function wave(b,x,y){if(still.matches||b.disabled)return;let w=pools.get(b);
+ if(!w||!w.el.isConnected){const el=document.createElement('span');el.className='wave';el.setAttribute('aria-hidden','true');el.innerHTML='<i></i>';if(getComputedStyle(b).position==='static')b.style.position='relative';b.append(el);w={el};pools.set(b,w)}
+ const q=w.el.getBoundingClientRect();x-=q.left;y-=q.top;
+ const R=Math.max(44,Math.hypot(Math.max(x,q.width-x),Math.max(y,q.height-y))*1.25),ms=Math.min(1500,650+R*1.6);
+ const i=w.el.firstChild;Object.assign(i.style,{width:2*R+'px',height:2*R+'px',left:x-R+'px',top:y-R+'px'});
+  w.run?.cancel();w.run=i.animate([{transform:'scale(0)',opacity:.38},{transform:'scale(1)',opacity:0}],{duration:ms,easing:'cubic-bezier(.2,.6,.35,1)'})}
+/* một lần rê vào = một sóng; phải rời nút rồi vào lại mới có sóng tiếp, cách nhau ít nhất 2 giây */
+const WAVE_REST=2000,rested=new WeakMap();let over=null;
+document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const b=e.target.closest(WAVY);if(b===over)return;
+ const redrawn=over&&!over.isConnected;over=b;if(!b||redrawn)return;
+ const now=performance.now();if(now-(rested.get(b)??-1e9)<WAVE_REST)return;rested.set(b,now);wave(b,e.clientX,e.clientY)});
+document.documentElement.addEventListener('pointerleave',()=>over=null);
+/* cảm ứng không có hover nên sóng nổi lên khi chạm */
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const b=e.target.closest(WAVY);if(b)wave(b,e.clientX,e.clientY)});
+const PAGES=[['Text to Speech','#studio'],['Voice Dài','#studio','long'],['Giọng đọc','#giong'],['MCP cho agent','#mcp'],['REST API và OpenAI SDK','#api'],['Bảng giá','#gia'],['Câu hỏi thường gặp','#hoi']];
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
+function hits(){const q=plain($('#q').value),v=VOICES.filter(o=>plain([o.name,o.use,o.desc,o.g].join(' ')).includes(q)),p=PAGES.filter(o=>plain(o[0]).includes(q));
+ const b=(a,l,r)=>`<button ${a} class="flex w-full items-center justify-between gap-4 rounded-2xl px-4 py-3 text-left hover:bg-stage focus-visible:bg-stage"><span>${l}</span><span class="text-sm text-ink2">${r}</span></button>`;
+ $('#hits').innerHTML=v.map(o=>b(`data-voice="${o.id}"`,o.name,`${o.use}, giọng ${o.g.toLowerCase()}`)).join('')+p.map(o=>b(`data-go="${o[1]}" data-m="${o[2]||''}"`,o[0],'Mục trên trang')).join('')||'<p class="px-4 py-8 text-center text-ink2">Không tìm thấy. Thử tên giọng hoặc mục đích như “tin tức”.</p>'}
+$('#q').oninput=hits;$('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#hits button')?.click()}};
+$('#hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#palette').close();if(b.dataset.voice)useVoice(b.dataset.voice);else{if(b.dataset.m)setMode(b.dataset.m);go(b.dataset.go)}};
+function open(id){if(id==='palette'){$('#q').value='';hits()}const d=$('#'+id);if(!d.open)d.showModal()}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest('[data-menu]')||t.closest('[data-panel] a'))closeMenus();
+ const o=t.closest('[data-open]');if(o)open(o.dataset.open);if(t.closest('[data-close]'))t.closest('dialog').close();if(t.matches('dialog')){const q=t.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)t.close()}
+ const m=t.closest('[data-mode-link]');if(m)setMode(m.dataset.modeLink);const c=t.closest('[data-code-link]');if(c)code(c.dataset.codeLink)});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open('palette')}if(e.key==='Escape')closeMenus()});
+$('#agree').onchange=()=>$('#loginErr').textContent='';
+$('#google').onclick=()=>{if(!$('#agree').checked){$('#loginErr').textContent='Đánh dấu ô đồng ý điều khoản để tiếp tục.';$('#agree').focus();return}location.href='https://voxlabs.top/api/auth/google/start'};
+
+/* ---------- Bóng đèn kéo dây ---------- */
+const lamp=$('#lamp'),pull=$('#pull'),root=document.documentElement;
+function lampState(){const on=root.dataset.theme!=='dark';lamp.classList.toggle('on',on);pull.setAttribute('aria-label',on?'Kéo dây tắt đèn, chuyển sang giao diện tối':'Kéo dây bật đèn, chuyển sang giao diện sáng')}
+const L={ax:0,t:0,b:{x:9,y:-14,vx:0,vy:0},p:{x:28,y:4,vx:0,vy:0},drag:null,peek:0,run:false,last:0};
+const wide=()=>innerWidth>=1280,goalT=()=>performance.now()<L.peek||L.drag?(wide()&&scrollY<160?1:innerWidth<768?.2:.5):wide()&&scrollY<160?1:0;
+const dims=()=>({len:16+104*L.t,s:1+.9*L.t,c:62+24*L.t});
+function hang(s){const l=Math.hypot(L.b.x,L.b.y)||1,ux=L.b.x/l,uy=L.b.y/l;return{x:L.b.x+(uy*15+ux*4)*s,y:L.b.y+(-ux*15+uy*4)*s}}
+function pullOn(o,a,len,k,c,dt){const dx=o.x-a.x,dy=o.y-a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;if(d<=len)return 0;const v=o.vx*ux+o.vy*uy,f=k*(d-len)+c*v;o.vx-=f*ux*dt;o.vy-=f*uy*dt;return d-len}
+function lampStep(dt){const g=goalT();L.t+=(g-L.t)*(1-Math.exp(-dt*5));const{len,s,c}=dims(),n=6,h=dt/n;
+ for(let i=0;i<n;i++){const{b,p}=L;b.vy+=1900*h;pullOn(b,{x:0,y:0},len,900,16,h);const q=hang(s);
+  if(L.drag){const dx=L.drag.x-q.x,dy=L.drag.y-q.y,d=Math.hypot(dx,dy)||1,m=d>c?c+90*(1-Math.exp(-(d-c)/90)):d;p.x=q.x+dx/d*m;p.y=q.y+dy/d*m;p.vx=p.vy=0;L.over=m-c;if(m>c){b.vx+=dx/d*(m-c)*260*h;b.vy+=dy/d*(m-c)*260*h}}
+  else{p.vy+=1900*h;pullOn(p,q,c,700,12,h);const f=Math.exp(-2.4*h);p.vx*=f;p.vy*=f;p.x+=p.vx*h;p.y+=p.vy*h}
+  const f=Math.exp(-1.9*h);b.vx*=f;b.vy*=f;b.x+=b.vx*h;b.y+=b.vy*h}}
+function lampDraw(){const{s,c}=dims(),{b,p}=L,q=hang(s),X=60,d=Math.hypot(p.x-q.x,p.y-q.y),sag=Math.max(0,c-d)*.6;
+ $('#cord').setAttribute('d',`M${X} -40L${X} 0L${X+b.x} ${b.y}`);
+ $('#bulb').setAttribute('transform',`translate(${X+b.x} ${b.y}) rotate(${-Math.atan2(b.x,b.y)*57.3}) scale(${s})`);
+ $('#chain').setAttribute('d',`M${X+q.x} ${q.y}Q${X+(q.x+p.x)/2} ${(q.y+p.y)/2+sag} ${X+p.x} ${p.y}`);
+ $('#knob').setAttribute('cx',X+p.x);$('#knob').setAttribute('cy',p.y);
+ const top=Math.min(b.y,p.y)-4;pull.style.transform=`translate(${X+(b.x+p.x)/2-24}px,${top}px)`;pull.style.height=Math.max(44,Math.max(p.y,b.y)+16-top)+'px';
+ lamp.classList.toggle('ready',!!L.drag&&L.over>30)}
+function lampRest(){L.t=goalT();const{len,s,c}=dims();L.b={x:0,y:len+2,vx:0,vy:0};const q=hang(s);L.p={x:q.x,y:q.y+c+2,vx:0,vy:0};lampDraw()}
+function wake(){if(still.matches)return lampRest();if(L.run)return;L.run=true;L.last=performance.now();requestAnimationFrame(function f(now){const dt=Math.min(.033,Math.max(.001,(now-L.last)/1000));L.last=now;lampStep(dt);lampDraw();
+ const e=Math.abs(L.b.vx)+Math.abs(L.b.vy)+Math.abs(L.p.vx)+Math.abs(L.p.vy);L.calm=e<3&&Math.abs(goalT()-L.t)<.004?(L.calm||0)+1:0;
+ if(!L.drag&&performance.now()>L.peek&&L.calm>20){L.run=false;return}requestAnimationFrame(f)})}
+function placeLamp(){const r=$('#lampSlot').getBoundingClientRect();L.ax=r.left+r.width/2;lamp.style.translate=`${L.ax-60}px 0`;wake()}
+function flip(){if(root.dataset.vt)return;const n=root.dataset.theme==='dark'?'light':'dark';
+ const set=()=>{root.classList.add('no-fade');root.dataset.theme=n;lampState();redraw();setTimeout(()=>root.classList.remove('no-fade'),80)};
+ try{localStorage.setItem('vox_theme',n)}catch{}
+ lamp.classList.remove('pop');
+ if(still.matches||!document.startViewTransition)return set();
+ const{s}=dims(),x=L.ax+L.b.x,y=L.b.y+22*s;
+ root.style.setProperty('--lx',x+'px');root.style.setProperty('--ly',y+'px');root.style.setProperty('--rmax',Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+180+'px');
+ root.dataset.vt=n;lamp.style.viewTransitionName='lamp';lamp.classList.add('pop');
+ const vt=document.startViewTransition(set);vt.ready.catch(()=>{});vt.finished.finally(()=>{delete root.dataset.vt;lamp.style.viewTransitionName=''})}
+let pulled=false;
+pull.onpointerdown=e=>{if(e.button)return;pulled=false;L.from={x:e.clientX,y:e.clientY,px:L.p.x,py:L.p.y};pull.setPointerCapture(e.pointerId)};
+pull.onpointermove=e=>{const f=L.from;if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;if(!L.drag&&Math.hypot(dx,dy)<5)return;pulled=true;L.over??=0;L.drag={x:f.px+dx,y:f.py+dy};if(still.matches)L.over=dy;else wake()};
+const letGo=ok=>{if(L.drag){const hit=ok&&L.over>30;L.drag=null;L.over=0;L.peek=performance.now()+1500;wake();if(hit)setTimeout(flip,70)}L.from=null};
+pull.onpointerup=()=>letGo(true);pull.onpointercancel=()=>letGo(false);
+/* bấm hoặc nhấn Enter: đèn tự giật dây rồi đổi */
+pull.onclick=()=>{if(pulled){pulled=false;return}L.peek=performance.now()+1700;L.p.vy+=900;L.b.vx+=60;wake();setTimeout(flip,still.matches?0:170)};
+let sy=scrollY;addEventListener('scroll',()=>{const d=scrollY-sy;sy=scrollY;const m=30+90*L.t;L.b.vx=Math.max(-m,Math.min(m,L.b.vx+d*.5));wake()},{passive:true});
+addEventListener('resize',placeLamp);
+
+/* ---------- Chữ VoxLabs: mưa ký tự 7 màu ---------- */
+const MX={c:$('#matrix'),rain:document.createElement('canvas'),mask:document.createElement('canvas'),cols:[],on:false,t:0,px:-1e4,w:0};
+const GLYPH=[...'aăâeêioôơuưyđáàảãạắằẳẵặấầẩẫậéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ0123456789'];
+/* đỏ, cam, vàng, lục, lam, chàm, tím */
+const RAIN7=[[255,59,71],[255,140,26],[255,212,38],[46,213,115],[41,182,246],[74,92,255],[176,84,255]];
+function hue7(u,k=1){u=((u%1)+1)%1*7;const i=Math.floor(u),f=u-i,a=RAIN7[i%7],b=RAIN7[(i+1)%7];return`rgb(${a.map((v,n)=>Math.round((v+(b[n]-v)*f)*k)).join(' ')})`}
+function mxSize(){const w=MX.c.clientWidth;if(!w)return;const d=Math.min(devicePixelRatio||1,2),m=MX.mask.getContext('2d'),font=s=>`600 ${s}px "Be Vietnam Pro",sans-serif`;
+ m.font=font(100);const b=m.measureText('VoxLabs'),fs=100*(w-6)/(b.actualBoundingBoxLeft+b.actualBoundingBoxRight),up=b.actualBoundingBoxAscent*fs/100,dn=b.actualBoundingBoxDescent*fs/100,h=Math.ceil(up+dn+6);
+ Object.assign(MX,{w,h,d,x:3+b.actualBoundingBoxLeft*fs/100,y:up+3,font:font(fs),s:Math.max(9,Math.min(16,w/105))});
+ MX.c.style.height=h+'px';[MX.c,MX.rain,MX.mask].forEach(c=>{c.width=Math.round(w*d);c.height=Math.round(h*d);c.getContext('2d').setTransform(d,0,0,d,0,0)});
+ m.font=MX.font;m.fillText('VoxLabs',MX.x,MX.y);
+ const rows=h/MX.s;MX.cols=Array.from({length:Math.ceil(w/MX.s)},()=>({y:-Math.random()*rows*1.2,v:.35+Math.random()*.75}));
+ if(still.matches)for(let i=0;i<90;i++)mxTick();mxDraw()}
+function mxTick(){const x=MX.rain.getContext('2d'),{s,w,h}=MX,dark=root.dataset.theme==='dark',k=dark?1:.8;MX.t+=.0016;
+ x.globalCompositeOperation='destination-out';x.fillStyle='rgb(0 0 0/.04)';x.fillRect(0,0,w,h);x.globalCompositeOperation='source-over';
+ x.font=`500 ${s*.98}px "JetBrains Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
+ const put=(i,row,col)=>{const X=(i+.5)*s,Y=(row+.5)*s;x.clearRect(X-s/2,Y-s/2,s,s);x.fillStyle=col;x.fillText(GLYPH[Math.random()*GLYPH.length|0],X,Y)};
+ MX.cols.forEach((c,i)=>{const near=Math.max(0,1-Math.abs(i*s-MX.px)/110),from=Math.floor(c.y),col=hue7(i*s/w-MX.t,k);c.y+=c.v*(1+near*1.6);const to=Math.floor(c.y);
+  for(let r=from+1;r<=to;r++){if(r>0)put(i,r-1,col);put(i,r,dark?'#fff':'#111')}
+  if(Math.random()<.22&&to>2)put(i,Math.random()*to|0,col);
+  if(c.y*s>h+s*6){c.y=-Math.random()*8;c.v=.35+Math.random()*.75}})}
+function mxDraw(){const x=MX.c.getContext('2d'),{w,h}=MX;if(!w)return;const dark=root.dataset.theme==='dark',g=x.createLinearGradient(0,0,w,0);for(let i=0;i<=14;i++)g.addColorStop(i/14,hue7(i/14-MX.t,dark?1:.8));
+ x.globalCompositeOperation='source-over';x.globalAlpha=1;x.clearRect(0,0,w,h);x.drawImage(MX.rain,0,0,w,h);
+ x.globalCompositeOperation='destination-in';x.drawImage(MX.mask,0,0,w,h);x.globalCompositeOperation='source-over';
+ x.font=MX.font;x.fillStyle=x.strokeStyle=g;x.lineJoin='round';x.globalAlpha=.1;x.fillText('VoxLabs',MX.x,MX.y);x.globalAlpha=.8;x.lineWidth=1.5;x.strokeText('VoxLabs',MX.x,MX.y);x.globalAlpha=1}
+let mxLast=0;function mxLoop(now){if(!MX.on)return;if(now-mxLast>40&&!root.dataset.vt){mxLast=now;mxTick();mxDraw()}requestAnimationFrame(mxLoop)}
+new IntersectionObserver(e=>{const on=e.at(-1).isIntersecting&&!still.matches;if(on&&!MX.on){MX.on=true;requestAnimationFrame(mxLoop)}else MX.on=on}).observe(MX.c);
+MX.c.onpointermove=e=>MX.px=e.clientX-MX.c.getBoundingClientRect().left;MX.c.onpointerleave=()=>MX.px=-1e4;
+new ResizeObserver(()=>{if(MX.c.clientWidth!==MX.w)mxSize()}).observe(MX.c);
+Promise.all([document.fonts.load('600 100px "Be Vietnam Pro"'),document.fonts.load('500 14px "JetBrains Mono"')]).catch(()=>{}).then(mxSize);
+
+/* ---------- Khởi động ---------- */
+function redraw(){mxDraw();drawHero();drawStudio();live.forEach((o,c)=>o.on&&paint(c,o,o.t))}
+lampState();renderFilters();renderTiles();price();$$('canvas[data-viz=curtain],.vt canvas').forEach(watch);
+$$('.vt').forEach(a=>{const o=live.get($('canvas',a));a.addEventListener('pointerenter',()=>o.goal=.95);a.addEventListener('pointerleave',()=>o.goal=.3)});text.value=draft.quick;setMode('quick');
+new ResizeObserver(redraw).observe(document.body);
+glide($('#modeTabs'),'rounded-xl bg-stage');glide($('#sceneTabs'),'rounded-2xl bg-raise');glide($('#terms'),'rounded-2xl bg-raise');glide($('#codeTabs'),'rounded-full bg-raise');
+if(!still.matches){
+ const h1=$('h1');h1.style.opacity=0;fontsIn.then(()=>speak(h1,130));
+ $$('main h2').forEach(h=>{h.style.opacity=0;onSee(h,()=>speak(h))});
+ enter($$('#bento>*'),80,c=>{const n=$('[data-count]',c);
+  if(n){const full=n.textContent,m=full.match(/[\d.,]+/)[0],v=parseFloat(m.replace(/\./g,'').replace(',','.')),dec=m.includes(',')?1:0;sweep(1300,p=>n.textContent=p<1?full.replace(m,(v*(1-(1-p)**4)).toLocaleString('vi-VN',{minimumFractionDigits:dec,maximumFractionDigits:dec})):full)}
+  else sweep(1600,p=>{const e=Math.max(0,(p-.25)/.75),k=1-(1-e)**3;$$('[data-seven]').forEach(x=>x.textContent=Math.round(16-9*k));$('#sevenBar').style.width=100-56*k+'%'})});
+ enter($$('#plans>*'),60);enter([$('#plan')]);enter($$('#faq>*'),60);enter($$('footer nav'),80);
+}
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.ctrlKey||e.metaKey||a.classList.contains('sr-only'))return;e.preventDefault();const id=a.getAttribute('href');go(id);history.pushState(null,'',id);const s=$(id);s.tabIndex=-1;s.focus({preventScroll:true})});
+addEventListener('load',()=>{if(window.Lenis&&!still.matches){lenis=new Lenis({autoRaf:true,lerp:.09,allowNestedScroll:true});
+ $$('dialog').forEach(d=>new MutationObserver(()=>$('dialog[open]')?lenis.stop():lenis.start()).observe(d,{attributes:true,attributeFilter:['open']}))}});
+placeLamp();document.fonts?.ready.then(placeLamp);setTimeout(placeLamp,600);
+fontsIn.then(()=>{drawStudio();sweep(2200,p=>{heroP=p;drawHero()})});document.fonts?.ready.then(redraw);
+</script>
+</body>
+</html>

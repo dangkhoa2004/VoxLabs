@@ -1,0 +1,40 @@
+name: Báo lỗi
+description: Có gì đó hiển thị sai hoặc không hoạt động
+title: "[Lỗi] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Lỗi bảo mật thì gửi email tới dev.dangkh0a229@gmail.com, không đăng ở đây.
+  - type: textarea
+    id: what
+    attributes:
+      label: Chuyện gì xảy ra?
+      description: Mô tả lỗi và điều bạn mong đợi. Có thể kéo thả ảnh chụp vào đây.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Mở trang trên điện thoại
+        2. Bấm vào ...
+        3. Thấy lỗi ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Trình duyệt và thiết bị
+      placeholder: Ví dụ Chrome trên Android, Safari trên iPhone
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Giao diện
+      options:
+        - Tối
+        - Sáng
+        - Cả hai
