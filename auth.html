@@ -109,7 +109,7 @@
     <form data-screen="xong" class="screen grid gap-5" novalidate hidden>
       <div><h1 tabindex="-1" class="heading text-[32px]">Đã đổi mật khẩu</h1><p class="mt-1.5 text-ink2">Dùng mật khẩu mới cho lần đăng nhập tới.</p></div><a href="#dang-nhap" class="pill pill-main h-13 w-full text-base">Đăng nhập</a>
     </form>
-    <p class="mt-8 border-t border-line pt-5 text-sm text-ink2" id="demoNote">Bản xem trước, chưa nối máy chủ. Đừng nhập mật khẩu bạn đang dùng thật.</p>
+    <p class="mt-8 border-t border-line pt-5 text-sm text-ink2" id="demoNote">Bản xem trước, chưa nối máy chủ. Đừng nhập mật khẩu bạn đang dùng thật. Email bắt đầu bằng admin@ sẽ vào trang quản trị.</p>
    </div>
   </main>
 </div>
@@ -151,7 +151,8 @@ const CHECK={
  'quen-mat-khau':()=>({email3:mail(val('email3'))}),
  'ma-xac-minh':()=>({code:/^\d{6}$/.test(val('code'))?'':'Nhập đủ 6 số trong email.'}),
  'mat-khau-moi':()=>({password3:pass(val('password3')),password4:val('password4')===val('password3')?'':'Hai mật khẩu chưa giống nhau.'})};
-const enterApp=(name,email)=>{store.set('vox_user',{name,email});location.href='dashboard.html'};
+/* bản xem trước: email admin@... được coi là quản trị. Khi có máy chủ, lấy vai trò từ kết quả đăng nhập */
+const enterApp=(name,email)=>{const role=/^admin@/i.test(email)?'admin':'user';store.set('vox_user',{name,email,role});location.href=role==='admin'?'admin.html':'dashboard.html'};
 const SEND={
  'dang-nhap':['login',()=>({email:val('email').trim(),password:val('password')}),d=>{const o=store.get('vox_user',null);enterApp(o?.email===d.email?o.name:d.email.split('@')[0],d.email)}],
  'dang-ky':['register',()=>({name:val('name').trim(),email:val('email2').trim(),password:val('password2')}),d=>{Object.assign(flow,{mail:d.email,name:d.name,next:'app'});to('ma-xac-minh')}],

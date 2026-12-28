@@ -4,7 +4,7 @@
    vox:order  {service, file, from, to, note} */
 
 /* ---------- Dữ liệu ---------- */
-const now=Date.now(),HOUR=36e5;
+const now=Date.now();
 /* [đường dẫn, biểu tượng, tên, việc nó làm]. 7 mục đầu luôn hiện, các mục sau ghim được */
 const NAV=[['home','home','Home',''],['voices','voices','Voices','Nghe thử và chọn giọng'],['studio','studio','Studio','Ghép nhiều giọng thành một bản thu'],['flows','flows','Flows','Nối nhiều bước chạy một lần'],['producer','producer','Producer','Kể ý tưởng, nhận kế hoạch làm'],['apps','apps','Apps','Tất cả công cụ'],['assets','assets','Assets','Mọi tệp bạn đã tạo'],
  ['text-to-speech','tts','Text to Speech','Biến văn bản thành giọng đọc'],['voice-creation','mic','Voice Creation','Tạo giọng riêng từ lời tả hoặc bản thu'],['sound-effects','sfx','Sound Effects','Tả một âm thanh để tạo hiệu ứng'],['image-video','imgvid','Image & Video','Tạo hình và cảnh quay cho bản đọc'],['voice-isolator','isolator','Voice Isolator','Lọc tiếng ồn, giữ lại giọng nói'],['voice-changer','changer','Voice Changer','Giữ cách nói, đổi sang giọng khác'],['music','music','Music','Soạn nhạc nền hoặc bài hát'],['speech-to-text','stt','Speech to Text','Chép lời từ ghi âm và video'],['dubbing','dub','Dubbing','Lồng tiếng video sang ngôn ngữ khác'],['audiobooks','book','Audiobooks','Chia bản thảo thành chương và đọc'],
@@ -30,30 +30,9 @@ const S=Object.assign(SAMPLE(),store.get('vox_app',{})),save=()=>store.set('vox_
 const user=store.get('vox_user',null)||{name:'Khách',email:'Chưa đăng nhập'};
 VOICES.push(...S.voices);
 const voiceOf=id=>VOICES.find(v=>v.id===id)||VOICES[0];
-const uid=()=>'x'+Math.random().toString(36).slice(2,9);
-const secs=(t,sp=1)=>Math.max(1,t.length/15/sp),clock=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const ago=t=>{const h=(Date.now()-t)/HOUR;return h<.02?'Vừa xong':h<1?Math.round(h*60)+' phút trước':h<24?Math.round(h)+' giờ trước':h<48?'Hôm qua':Math.round(h/24)+' ngày trước'};
-const cut=(s,n)=>s.length>n?s.slice(0,n).replace(/\s+\S*$/,'').replace(/[,;:]$/,'')+'…':s;
-const err=(id,m)=>{const i=$('#'+id),p=$(`#${id}-e`);if(p)p.textContent=m;if(i)m?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid')};
-const check=o=>{let bad;for(const k in o){err(k,o[k]);if(o[k])bad??=k}if(bad){const i=$('#'+bad);(i?.matches('input,textarea')?i:$('button',i))?.focus()}return!bad};
 const FIRST='rounded-2xl border border-line bg-raise px-4 text-left transition-colors hover:border-ink3 aria-checked:border-ink aria-pressed:border-ink';
 
-/* ---------- Hộp chọn ---------- */
-const pickers={};
-const lead=v=>`<span style="color:${HUE[v.viz]}" class="contents">${eq(v)}</span>`;
 const voiceItem=v=>({v:v.id,label:v.name,sub:`${v.use}, giọng ${v.g.toLowerCase()}`,chip:v}),voiceItems=VOICES.map(voiceItem),voicePicks=new Set();
-const option=(o,i=0)=>`<button type="button" role="option" data-item data-v="${o.v}" style="--i:${i}" class="group flex items-center gap-3 px-2.5 ${o.chip?'py-2':'py-2.5'} text-left">${o.chip?`<span class="chipeq" style="color:${HUE[o.chip.viz]}">${eq(o.chip)}</span>`:''}<span class="min-w-0 grow"><span class="block truncate font-medium">${esc(o.label)}</span>${o.sub?`<span class="block truncate text-sm text-ink2">${o.sub}</span>`:''}</span>${icon('check','size-5 shrink-0 text-tone opacity-0 group-aria-selected:opacity-100')}</button>`;
-function picker(box,{items,value,onpick,multi,label=box.getAttribute('aria-label')}){const wide='wide'in box.dataset,p={value};
- box.className='relative';box.dataset.menu='';box.removeAttribute('aria-label');
- box.innerHTML=`<button type="button" class="${wide?'flex h-13 w-full rounded-2xl':'inline-flex h-11 rounded-full'} items-center gap-2.5 bg-raise px-4 text-left font-medium transition-colors hover:bg-hover" aria-haspopup="listbox" aria-expanded="false"><span class="sr-only">${label}: </span><span data-now class="flex min-w-0 grow items-center gap-2.5"></span><svg class="chev size-4 shrink-0 text-ink2"><use href="#i-chev"/></svg></button>
- <div data-panel hidden data-list data-auto role="listbox" aria-label="${label}" ${multi?'aria-multiselectable="true"':''} class="drop z-30 grid max-h-[340px] gap-0.5 overflow-y-auto overscroll-contain ${wide?'inset-x-0':items[0].chip?'left-0 w-72 max-w-[calc(100vw-56px)]':'left-0 min-w-36'}">${items.map(option).join('')}</div>`;
- p.set=v=>{p.value=v;const on=multi?items.filter(o=>v.includes(o.v)):[items.find(o=>o.v===v)||items[0]];
-  $('[data-now]',box).innerHTML=(on[0]?.chip?lead(on[0].chip):'')+`<span class="truncate ${on.length?'':'text-ink3'}">${esc(on.map(o=>o.label).join(', '))||'Chọn ngôn ngữ'}</span>`;
-  $$('[role=option]',box).forEach(b=>b.setAttribute('aria-selected',on.some(o=>o.v===b.dataset.v)))};
- $('[data-panel]',box).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;
-  if(multi)p.set(p.value.includes(v)?p.value.filter(x=>x!==v):[...p.value,v]);else{p.set(v);closeMenus();$('button',box).focus({preventScroll:true})}onpick?.(p.value)};
- p.box=box;p.set(value);if(items===voiceItems)voicePicks.add(p);if(box.dataset.picker)pickers[box.dataset.picker]=p;return p}
-
 /* ---------- Khung trang ---------- */
 const VIEWS=Object.fromEntries(NAV.map(n=>[n[0],n[2]]));
 let view='';const onView={};
@@ -78,7 +57,7 @@ function credit(){$$('[data-credit]').forEach(e=>e.textContent=vn(S.credits))}
 function spend(n){if(n>S.credits){toast(`Cần ${vn(n)} Credit, bạn còn ${vn(S.credits)}. Nạp thêm để tiếp tục.`);return false}S.credits-=n;save();credit();return true}
 $$('[data-name]').forEach(e=>e.textContent=user.name);$$('[data-email]').forEach(e=>e.textContent=user.email);$$('[data-face]').forEach(e=>e.textContent=(user.name.trim().split(/\s+/).at(-1)[0]||'K').toUpperCase());
 $$('.account').forEach(p=>{const it=(a,ic,s,i)=>`<${a} data-item style="--i:${i}" class="flex items-center gap-3 px-3.5 py-2.5 text-left">${icon(ic,'size-5 text-ink2')}${s}</${a.split(' ')[0]}>`;
- p.innerHTML=`<div class="px-3.5 pt-2 pb-3 lg:hidden"><b class="block truncate font-medium">${esc(user.name)}</b><span class="block truncate text-sm text-ink2">${esc(user.email)}</span></div>`+it('button type="button" data-theme-btn','theme','Đổi sáng, tối',0)+it('a href="index.html#gia"','coin','Nạp Credit',1)+it('a href="index.html"','home','Trang giới thiệu',2)+it('button type="button" data-out','out',store.get('vox_user',null)?'Đăng xuất':'Đăng nhập',3)});
+ p.innerHTML=`<div class="px-3.5 pt-2 pb-3 lg:hidden"><b class="block truncate font-medium">${esc(user.name)}</b><span class="block truncate text-sm text-ink2">${esc(user.email)}</span></div>`+it('button type="button" data-theme-btn','theme','Đổi sáng, tối',0)+it('a href="index.html#gia"','coin','Nạp Credit',1)+(user.role==='admin'?it('a href="admin.html"','users','Trang quản trị',2):'')+it('a href="index.html"','home','Trang giới thiệu',2)+it('button type="button" data-out','out',store.get('vox_user',null)?'Đăng xuất':'Đăng nhập',3)});
 
 /* ---------- Phát thử ---------- */
 let play=null,told=false;

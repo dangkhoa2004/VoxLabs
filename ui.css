@@ -134,3 +134,28 @@ dialog[open]::backdrop{opacity:1}
 .switch::before{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--c-ink2);transition:translate .35s var(--spring),background-color .25s}
 .switch[aria-checked=true]{background:var(--c-tone)}.switch[aria-checked=true]::before{translate:18px;background:#fff}
 .flowbg{background:radial-gradient(var(--c-line) 1.3px,transparent 1.4px) 0 0/22px 22px,var(--c-stage)}
+
+/* Ảnh đại diện của giọng: vân đá trộn từ màu riêng */
+.orb{position:relative;display:inline-block;flex:none;overflow:hidden;border-radius:50%;background:var(--a);isolation:isolate}
+.orb::before{content:"";position:absolute;inset:-12%;border-radius:50%;filter:blur(2.5px);background:
+ radial-gradient(circle at var(--x) var(--y),color-mix(in srgb,var(--a) 22%,#fff),transparent 34%),
+ radial-gradient(ellipse 60% 30% at 65% 70%,color-mix(in srgb,var(--a) 45%,#fff 40%),transparent 70%),
+ conic-gradient(from var(--turn) at 48% 56%,var(--a),color-mix(in srgb,var(--a) 38%,#10131a),color-mix(in srgb,var(--a) 70%,#fff),color-mix(in srgb,var(--a) 55%,#10131a),color-mix(in srgb,var(--a) 85%,#fff),var(--a))}
+.orb::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(255 255 255/.14),inset 0 -5px 9px rgb(0 0 0/.28)}
+.orb.on::before{animation:orb 2.4s linear infinite}
+@keyframes orb{to{rotate:360deg}}
+#vmenu{position:fixed;inset:auto;margin:0}
+
+/* Quản trị: biểu đồ */
+.plot{display:block;width:100%;touch-action:pan-y;outline-offset:4px}
+.plot text{font:500 12px "Be Vietnam Pro",sans-serif;fill:var(--c-ink2)}
+.plot .grid{stroke:var(--c-line);stroke-width:1}
+.plot .now{fill:none;stroke:var(--c-tone);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plot .wash{fill:var(--c-tone);opacity:.1}
+.plot .prev{fill:none;stroke:var(--c-ink3);stroke-width:1.5;stroke-linejoin:round;opacity:.75}
+.plot .col{fill:var(--c-tone)}
+.plot .hair{stroke:var(--c-ink2);stroke-width:1}
+.plot .dot{fill:var(--c-tone);stroke:var(--c-stage);stroke-width:2}
+.ck{display:block;width:20px;height:20px;appearance:none;border:1.5px solid var(--c-ink3);border-radius:7px;cursor:pointer;transition:background .15s,border-color .15s}
+.ck:hover{border-color:var(--c-ink2)}
+.ck:checked{border-color:var(--c-tone);background:var(--c-tone) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10.300 3.300 3.200L15 6.800' fill='none' stroke='%23fff' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}
