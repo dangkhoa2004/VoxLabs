@@ -108,12 +108,12 @@ function openMenu(m,to){closeMenus(m);const p=$('[data-panel]',m);p.hidden=false
  /* data-auto: mở lên trên khi phía dưới hết chỗ */
  if('auto'in p.dataset){const q=m.getBoundingClientRect(),h=p.offsetHeight+8,up=q.bottom+h>innerHeight-(innerWidth<1024?70:8)&&q.top>h;p.style.top=up?'auto':'calc(100% + 8px)';p.style.bottom=up?'calc(100% + 8px)':'auto'}
  $('button',m).setAttribute('aria-expanded','true');
- const it=$$('[data-item]',p),cur=$('[aria-selected=true]',p);if(cur)p.scrollTop=cur.offsetTop-p.clientHeight/2+cur.offsetHeight/2;if(to!=null)(cur||it.at(to)).focus({preventScroll:true})}
+ const it=$$('[data-item]:not([hidden])',p),cur=$('[aria-selected=true]',p);if(cur)p.scrollTop=cur.offsetTop-p.clientHeight/2+cur.offsetHeight/2;if(to!=null)(cur||it.at(to)).focus({preventScroll:true})}
 const canHover=matchMedia('(hover:hover) and (pointer:fine)');
 function initMenus(box=document){$$('[data-menu]',box).forEach(m=>{const b=$('button',m),p=$('[data-panel]',m);let t;
  b.onclick=e=>{const hov='hover'in m.dataset&&canHover.matches&&e.detail>0;p.hidden||hov?openMenu(m,e.detail===0?0:null):closeMenus()};
  if('hover'in m.dataset){m.onpointerenter=e=>{if(e.pointerType!=='mouse')return;clearTimeout(t);t=setTimeout(()=>p.hidden&&openMenu(m),60)};m.onpointerleave=e=>{if(e.pointerType!=='mouse')return;clearTimeout(t);t=setTimeout(()=>closeMenus(),220)}}
- m.onkeydown=e=>{const it=$$('[data-item]',p);if(p.hidden){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openMenu(m,e.key==='ArrowUp'?-1:0)}return}
+ m.onkeydown=e=>{const it=$$('[data-item]:not([hidden])',p);if(p.hidden){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openMenu(m,e.key==='ArrowUp'?-1:0)}return}
   const cols=it.filter(x=>x.offsetTop===it[0].offsetTop).length,i=it.indexOf(document.activeElement),n=it.length,k={ArrowDown:i<0?0:i+cols,ArrowUp:i<0?n-1:i-cols,ArrowRight:cols>1?i+1:null,ArrowLeft:cols>1?i-1:null,Home:0,End:n-1}[e.key];
   if(k!=null){e.preventDefault();const el=it[(k+n)%n];el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
   if(e.key==='Escape'){e.stopPropagation();closeMenus();b.focus()}if(e.key==='Tab')closeMenus()};

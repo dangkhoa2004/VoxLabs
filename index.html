@@ -9,6 +9,9 @@
 <meta property="og:title" content="VoxLabs — Nền Tảng Tạo Giọng Nói AI Tiếng Việt & Voice Dài Google Drive">
 <meta property="og:description" content="15.700+ giọng đọc AI, Voice Dài 55.000 từ lưu Google Drive, REST API và MCP.">
 <meta property="og:locale" content="vi_VN">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f0f10'/%3E%3Cpath d='M6.5 9.5L13.5 23.5L17.2 15.2' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 11.5V20.5M25 8.5V23.5' stroke='%23f56138' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('vox_theme')||'dark'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -265,6 +268,7 @@
         <p class="mt-2 max-w-xs max-lg:text-sm lg:mt-4">Nền tảng tạo giọng nói AI tiếng Việt và đa ngôn ngữ.</p>
       </div>
       <p class="max-lg:text-sm lg:mt-5">Hotline và Zalo <a class="inline-block text-ink hover:underline max-lg:py-1" href="tel:0338739954">0338739954</a><br>Email <a class="inline-block text-ink hover:underline max-lg:py-1" href="mailto:info@voxlabs.top">info@voxlabs.top</a><br>08:00 – 22:00 tất cả các ngày trong tuần</p>
+      <button type="button" data-install hidden class="pill pill-soft lg:mt-5">Cài ứng dụng</button>
     </div>
     <nav aria-label="Sản phẩm" class="flex flex-col items-start max-lg:text-sm lg:gap-3"><b class="font-medium text-ink max-lg:pb-1.5">Sản phẩm</b>
       <a class="hover:text-ink max-lg:py-1.5" href="#studio">Text to Speech</a><a class="hover:text-ink max-lg:py-1.5" href="#studio" data-mode-link="long">Voice Dài</a><a class="hover:text-ink max-lg:py-1.5" href="#giong">Giọng đọc</a><a class="hover:text-ink max-lg:py-1.5" href="#api">REST API</a><a class="hover:text-ink max-lg:py-1.5" href="#mcp">MCP</a><a class="hover:text-ink max-lg:py-1.5" href="#gia">Bảng giá</a></nav>
@@ -295,6 +299,7 @@
     <div class="mt-2 grid grid-cols-3 gap-2 text-center font-medium">
       <a data-close data-item style="--i:4" class="bg-raise py-3.5" href="#api">REST API</a><a data-close data-item style="--i:5" class="bg-raise py-3.5" href="#gia">Bảng giá</a><a data-close data-item style="--i:6" class="bg-raise py-3.5" href="#hoi">Câu hỏi</a>
     </div>
+    <button type="button" data-install hidden data-close class="pill pill-main mt-2 h-13 w-full">Cài ứng dụng</button>
   </nav>
   <button data-close class="sr-only">Đóng menu</button>
 </dialog>
@@ -303,6 +308,7 @@
 
 <script src="ui.js"></script>
 <script src="lamp.js"></script>
+<script src="pwa.js"></script>
 <script>
 /* ---------- Dữ liệu ---------- */
 const SAMPLES=[

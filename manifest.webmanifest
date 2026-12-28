@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "VoxLabs",
+  "short_name": "VoxLabs",
+  "description": "Tạo giọng nói AI tiếng Việt từ văn bản và phụ đề.",
+  "lang": "vi",
+  "start_url": "./dashboard.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Text to Speech", "url": "./dashboard.html#text-to-speech", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Studio", "url": "./dashboard.html#studio", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Voices", "url": "./dashboard.html#voices", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

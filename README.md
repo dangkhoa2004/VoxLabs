@@ -15,6 +15,7 @@
 - Đường thanh điệu vẽ theo đúng dấu của câu tiếng Việt đang nhập.
 - Đổi sáng, tối bằng cách kéo dây bóng đèn.
 - Hiển thị tốt trên điện thoại, máy tính bảng và máy tính.
+- Cài được như ứng dụng, mở được cả khi mất mạng.
 
 Xây dựng bằng HTML, Tailwind CSS và JavaScript.
 

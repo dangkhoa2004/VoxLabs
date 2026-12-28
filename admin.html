@@ -6,6 +6,9 @@
 <title>Thống kê | Quản trị VoxLabs</title>
 <meta name="description" content="Trang quản trị VoxLabs.">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f0f10'/%3E%3Cpath d='M6.5 9.5L13.5 23.5L17.2 15.2' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 11.5V20.5M25 8.5V23.5' stroke='%23f56138' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('vox_theme')||'dark'}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +76,7 @@
     <a href="index.html" class="flex h-14 items-center gap-2 px-3 text-[21px] font-semibold tracking-tight" aria-label="VoxLabs, về trang giới thiệu"><svg class="h-5 w-[26px]"><use href="#i-logo"/></svg>VoxLabs</a>
     <p class="px-3.5 pb-2 text-sm text-ink2">Quản trị</p>
     <nav aria-label="Quản trị" class="grid gap-0.5"><a href="#thong-ke" data-nav class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 transition-colors hover:text-ink aria-[current=page]:bg-stage aria-[current=page]:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-chart"/></svg>Thống kê</a><a href="#user" data-nav class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 transition-colors hover:text-ink aria-[current=page]:bg-stage aria-[current=page]:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-users"/></svg>User</a></nav>
-    <div class="mt-auto grid gap-0.5"><button data-theme-btn class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-theme"/></svg>Đổi sáng, tối</button><a href="dashboard.html" class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-home"/></svg>Về dashboard</a><button data-out class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-out"/></svg>Đăng xuất</button><p class="truncate border-t border-line px-3.5 pt-3 text-sm text-ink2" id="who"></p></div>
+    <div class="mt-auto grid gap-0.5"><button data-install hidden class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-down"/></svg>Cài ứng dụng</button><button data-theme-btn class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-theme"/></svg>Đổi sáng, tối</button><a href="dashboard.html" class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-home"/></svg>Về dashboard</a><button data-out class="flex h-11 items-center gap-3 rounded-[18px] px-3.5 font-medium text-ink2 hover:text-ink"><svg class="size-5" aria-hidden="true"><use href="#i-out"/></svg>Đăng xuất</button><p class="truncate border-t border-line px-3.5 pt-3 text-sm text-ink2" id="who"></p></div>
   </aside>
   <div class="min-w-0">
     <header class="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-bg px-5 lg:hidden"><a href="index.html" class="mr-auto flex items-center gap-2 text-[19px] font-semibold tracking-tight"><svg class="h-5 w-[26px]"><use href="#i-logo"/></svg>VoxLabs<span class="ml-1 text-sm font-normal tracking-normal text-ink2">Quản trị</span></a><button data-theme-btn class="round-btn bg-stage" aria-label="Đổi sáng, tối"><svg class="size-5" aria-hidden="true"><use href="#i-theme"/></svg></button><button data-out class="round-btn bg-stage" aria-label="Đăng xuất"><svg class="size-5" aria-hidden="true"><use href="#i-out"/></svg></button></header>
@@ -112,5 +115,6 @@
 <script src="ui.js"></script>
 <script src="kit.js"></script>
 <script src="admin.js"></script>
+<script src="pwa.js"></script>
 </body>
 </html>
