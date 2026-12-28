@@ -1,23 +1,24 @@
 /* Nguồn CSS. Sửa ở đây hoặc đổi class trong index.html rồi chạy: npm run build */
 @import "tailwindcss" source(none);
-@source "./index.html";
+@source "./*.html";
+@source "./*.js";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 :root{
   --c-bg:#fafafa; --c-stage:#f0f0f1; --c-raise:#ffffff; --c-hover:#e6e6e8;
   --c-ink:#171717; --c-ink2:#5a5a5e; --c-ink3:#6b6b70; --c-line:#dfdfe2;
-  --c-pop:#ffffff; --c-hl:#ebebee; --c-tile:#f4f4f6; --c-btn:#171717; --c-btnink:#ffffff; --c-tone:#5b3df5; --c-ok:#18794e;
+  --c-pop:#ffffff; --c-hl:#ebebee; --c-tile:#f4f4f6; --c-btn:#171717; --c-btnink:#ffffff; --c-tone:#5b3df5; --c-ok:#18794e; --c-err:#c62a2f;
 }
 [data-theme=dark]{
   --c-bg:#0a0a0a; --c-stage:#1a1a1a; --c-raise:#121212; --c-hover:#262626;
   --c-ink:#ededed; --c-ink2:#a3a3a3; --c-ink3:#8c8c8c; --c-line:#282828;
-  --c-pop:#1f1f1f; --c-hl:#2f2f2f; --c-tile:#121212; --c-btn:#ededed; --c-btnink:#0a0a0a; --c-tone:#9a85ff; --c-ok:#4cc38a;
+  --c-pop:#1f1f1f; --c-hl:#2f2f2f; --c-tile:#121212; --c-btn:#ededed; --c-btnink:#0a0a0a; --c-tone:#9a85ff; --c-ok:#4cc38a; --c-err:#ff7b7f;
 }
 @theme inline{
   --color-bg:var(--c-bg); --color-stage:var(--c-stage); --color-raise:var(--c-raise); --color-hover:var(--c-hover);
   --color-ink:var(--c-ink); --color-ink2:var(--c-ink2); --color-ink3:var(--c-ink3); --color-line:var(--c-line);
-  --color-btn:var(--c-btn); --color-btnink:var(--c-btnink); --color-tone:var(--c-tone); --color-ok:var(--c-ok);
+  --color-btn:var(--c-btn); --color-btnink:var(--c-btnink); --color-tone:var(--c-tone); --color-ok:var(--c-ok); --color-err:var(--c-err);
   --font-sans:"Be Vietnam Pro",system-ui,sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,monospace;
   --radius-tile:28px; --radius-frame:36px;

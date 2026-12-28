@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đăng nhập | VoxLabs</title>
+<meta name="description" content="Đăng nhập, tạo tài khoản hoặc đặt lại mật khẩu VoxLabs.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f0f10'/%3E%3Cpath d='M6.5 9.5L13.5 23.5L17.2 15.2' fill='none' stroke='%23fff' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M21 11.5V20.5M25 8.5V23.5' stroke='%23f56138' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('vox_theme')||'dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+.screen>*{animation:item .5s var(--spring) backwards}
+.screen>:nth-child(2){animation-delay:40ms}.screen>:nth-child(3){animation-delay:80ms}.screen>:nth-child(4){animation-delay:120ms}.screen>:nth-child(n+5){animation-delay:160ms}
+.shake{animation:shake .4s}@keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+[data-rules] li{display:flex;align-items:center;gap:7px;transition:color .2s}
+[data-rules] li::before{content:"";width:8px;height:4px;border-radius:9px;background:var(--c-line);transition:background .25s,width .35s var(--spring)}
+[data-rules] li.ok{color:var(--c-ink)}[data-rules] li.ok::before{background:var(--c-ok);width:14px}
+.otp input:focus-visible{outline:none}.otp:focus-within i.now{border-color:var(--c-tone);box-shadow:0 0 0 1px var(--c-tone)}
+.otp:has([aria-invalid=true]) i{border-color:var(--c-err)}
+#say{--sw:6}#say>span{transition:transform .5s var(--spring)}#say.key path{animation:hum .45s}@keyframes hum{40%{transform:translateY(-16%)}}
+#say path{transform-box:view-box}
+@media (max-width:1023px){#say{--sw:4}}
+</style>
+</head>
+<body class="bg-bg font-sans text-[15px] leading-relaxed text-ink antialiased">
+<svg width="0" height="0" class="absolute" aria-hidden="true"><defs>
+<symbol id="i-logo" viewBox="0 0 26 20"><path d="M2 3.5 9 17.5l3.7-8.3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 5.5v9M23 2v16" stroke="#f56138" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-google" viewBox="0 0 24 24"><path fill="#4285F4" d="M22 12.200c0-.7-.1-1.400-.2-2H12v3.900h5.600a4.800 4.800 0 0 1-2.100 3.100v2.600h3.400c2-1.800 3.100-4.500 3.100-7.600Z"/><path fill="#34A853" d="M12 22.300c2.800 0 5.200-.9 6.900-2.500l-3.400-2.600c-.9.600-2.100 1-3.500 1-2.700 0-5-1.800-5.800-4.300H2.700v2.700A10.300 10.300 0 0 0 12 22.300Z"/><path fill="#FBBC05" d="M6.200 13.900a6.200 6.200 0 0 1 0-3.900V7.300H2.700a10.300 10.300 0 0 0 0 9.300l3.500-2.700Z"/><path fill="#EA4335" d="M12 5.800c1.500 0 2.900.5 4 1.600l3-3A10.300 10.300 0 0 0 2.700 7.300L6.200 10C7 7.500 9.300 5.800 12 5.800Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m6 12.500 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></g></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/><path d="M4 20 20 4"/></g></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0 6-6m-6 6 6 6"/></symbol>
+</defs></svg>
+<div id="lamp">
+  <svg viewBox="0 0 120 260" aria-hidden="true">
+    <defs><radialGradient id="g-glow"><stop offset="0" stop-color="#ffcf4a" stop-opacity=".6"/><stop offset=".35" stop-color="#ffcf4a" stop-opacity=".2"/><stop offset="1" stop-color="#ffcf4a" stop-opacity="0"/></radialGradient></defs>
+    <path id="cord"/>
+    <g id="bulb"><circle class="glow" cy="22" r="64" fill="url(#g-glow)"/><path id="arm" d="M4 4h11"/><path class="glass" d="M-4.500 8C-4.500 12-11 14-11 22a11 11 0 0 0 22 0C11 14 4.500 12 4.500 8Z"/><path class="fil" d="M-2 9v6l-2.500 5 2.500-2 2 3 2-3 2.500 2L2 15V9"/><rect class="cap" x="-5.500" y="0" width="11" height="8.500" rx="2"/></g>
+    <path id="chain"/><circle id="knob" r="5"/>
+  </svg>
+  <button id="pull"></button>
+</div>
+<div class="flex min-h-dvh flex-col lg:grid lg:grid-cols-2">
+  <header class="flex h-18 shrink-0 items-center gap-2 px-5 lg:absolute lg:inset-x-0 lg:top-0 lg:px-8">
+    <a href="index.html" class="flex items-center gap-2 text-[21px] font-semibold tracking-tight" aria-label="VoxLabs, về trang chủ"><svg class="h-5 w-[26px]"><use href="#i-logo"/></svg>VoxLabs</a>
+    <span id="lampSlot" class="ml-auto w-12 shrink-0 lg:absolute lg:left-3/4 lg:-ml-6" aria-hidden="true"></span>
+  </header>
+  <aside class="px-5 pt-6 lg:sticky lg:top-0 lg:order-2 lg:h-dvh lg:p-4" aria-hidden="true">
+    <div class="flex h-full flex-col justify-end lg:rounded-frame lg:bg-stage lg:p-12 xl:p-16">
+      <p id="say" class="display text-[clamp(34px,10vw,52px)] lg:text-[clamp(56px,6.2vw,104px)]"></p>
+      <p id="sub" class="mt-8 max-w-sm text-[17px] text-ink2 max-lg:hidden"></p>
+    </div>
+  </aside>
+  <main class="flex grow items-center justify-center px-5 py-10 lg:order-1 lg:py-24">
+   <div class="w-full max-w-[400px]">
+    <form data-screen="dang-nhap" class="screen grid gap-5" novalidate hidden>
+      <div><h1 tabindex="-1" class="heading text-[32px]">Đăng nhập</h1><p class="mt-1.5 text-ink2">Chưa có tài khoản? <a class="text-ink underline decoration-ink3 underline-offset-4 hover:decoration-ink" href="#dang-ky">Đăng ký</a></p></div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="email" class="font-medium">Email</label></div>
+        <div class="relative"><input id="email" name="email" type="email" autocomplete="username" placeholder="ten@gmail.com" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err" aria-describedby="email-e" ></div>
+        <p id="email-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="password" class="font-medium">Mật khẩu</label><a class="text-sm text-ink2 hover:text-ink" href="#quen-mat-khau">Quên mật khẩu?</a></div>
+        <div class="relative"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err pr-13" aria-describedby="password-e" ><button type="button" data-eye class="absolute right-1.5 top-1.5 inline-flex size-10 items-center justify-center rounded-xl text-ink2 hover:text-ink" aria-label="Hiện mật khẩu" aria-pressed="false"><svg class="size-5"><use href="#i-eye"/></svg></button></div>
+        <p id="password-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><button class="pill pill-main h-13 w-full text-base" data-submit>Đăng nhập</button><div class="flex items-center gap-4 text-sm text-ink2"><i class="h-px grow bg-line"></i>hoặc<i class="h-px grow bg-line"></i></div>
+      <button type="button" data-google class="pill pill-soft h-13 w-full text-base"><svg class="size-5"><use href="#i-google"/></svg>Tiếp tục với Google</button>
+    </form>
+    <form data-screen="dang-ky" class="screen grid gap-5" novalidate hidden>
+      <div><h1 tabindex="-1" class="heading text-[32px]">Tạo tài khoản</h1><p class="mt-1.5 text-ink2">Đã có tài khoản? <a class="text-ink underline decoration-ink3 underline-offset-4 hover:decoration-ink" href="#dang-nhap">Đăng nhập</a></p></div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="name" class="font-medium">Tên của bạn</label></div>
+        <div class="relative"><input id="name" name="name" type="text" autocomplete="name" placeholder="Cao Khoa" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err" aria-describedby="name-e" maxlength="40"></div>
+        <p id="name-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="email2" class="font-medium">Email</label></div>
+        <div class="relative"><input id="email2" name="email2" type="email" autocomplete="email" placeholder="ten@gmail.com" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err" aria-describedby="email2-e" ></div>
+        <p id="email2-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="password2" class="font-medium">Mật khẩu</label></div>
+        <div class="relative"><input id="password2" name="password2" type="password" autocomplete="new-password" placeholder="" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err pr-13" aria-describedby="password2-e" ><button type="button" data-eye class="absolute right-1.5 top-1.5 inline-flex size-10 items-center justify-center rounded-xl text-ink2 hover:text-ink" aria-label="Hiện mật khẩu" aria-pressed="false"><svg class="size-5"><use href="#i-eye"/></svg></button></div>
+        <p id="password2-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink2" data-rules aria-label="Yêu cầu mật khẩu"><li>Ít nhất 8 ký tự</li><li>Có chữ cái</li><li>Có chữ số</li></ul><div><label class="flex gap-3 text-sm text-ink2"><input id="agree" type="checkbox" class="mt-0.5 size-5 shrink-0 accent-[var(--c-tone)]" aria-describedby="agree-e"><span>Tôi đồng ý với <a class="text-ink underline decoration-ink3 underline-offset-4 hover:decoration-ink" href="https://voxlabs.top/terms">Điều khoản dịch vụ</a> và đã đọc <a class="text-ink underline decoration-ink3 underline-offset-4 hover:decoration-ink" href="https://voxlabs.top/privacy">Chính sách bảo mật</a>.</span></label><p id="agree-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p></div><button class="pill pill-main h-13 w-full text-base" data-submit>Tạo tài khoản</button><div class="flex items-center gap-4 text-sm text-ink2"><i class="h-px grow bg-line"></i>hoặc<i class="h-px grow bg-line"></i></div>
+      <button type="button" data-google class="pill pill-soft h-13 w-full text-base"><svg class="size-5"><use href="#i-google"/></svg>Tiếp tục với Google</button>
+    </form>
+    <form data-screen="quen-mat-khau" class="screen grid gap-5" novalidate hidden>
+      <a href="#dang-nhap" class="inline-flex items-center gap-2 text-ink2 hover:text-ink"><svg class="size-5"><use href="#i-back"/></svg>Về đăng nhập</a><div><h1 tabindex="-1" class="heading text-[32px]">Quên mật khẩu</h1><p class="mt-1.5 text-ink2">Nhập email của tài khoản. Bạn sẽ nhận mã 6 số để đặt mật khẩu mới.</p></div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="email3" class="font-medium">Email</label></div>
+        <div class="relative"><input id="email3" name="email3" type="email" autocomplete="email" placeholder="ten@gmail.com" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err" aria-describedby="email3-e" ></div>
+        <p id="email3-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><button class="pill pill-main h-13 w-full text-base" data-submit>Gửi mã</button>
+    </form>
+    <form data-screen="ma-xac-minh" class="screen grid gap-5" novalidate hidden>
+      <button type="button" data-back class="inline-flex items-center gap-2 justify-self-start text-ink2 hover:text-ink"><svg class="size-5"><use href="#i-back"/></svg>Đổi email</button><div><h1 tabindex="-1" class="heading text-[32px]">Nhập mã 6 số</h1><p class="mt-1.5 text-ink2">Mã được gửi tới <b class="font-medium text-ink" data-mail></b></p><p class="mt-1.5 text-sm text-ink2">Bản xem trước chưa gửi email. Nhập 6 số bất kỳ để đi tiếp.</p></div><div><label for="code" class="sr-only">Mã 6 số</label><div class="otp relative"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="code-e" class="absolute inset-0 z-1 size-full cursor-text opacity-0"><div class="grid grid-cols-6 gap-2" aria-hidden="true"><i class="grid h-15 place-items-center rounded-2xl border border-line bg-raise text-2xl font-medium not-italic tabular-nums transition-colors"></i><i class="grid h-15 place-items-center rounded-2xl border border-line bg-raise text-2xl font-medium not-italic tabular-nums transition-colors"></i><i class="grid h-15 place-items-center rounded-2xl border border-line bg-raise text-2xl font-medium not-italic tabular-nums transition-colors"></i><i class="grid h-15 place-items-center rounded-2xl border border-line bg-raise text-2xl font-medium not-italic tabular-nums transition-colors"></i><i class="grid h-15 place-items-center rounded-2xl border border-line bg-raise text-2xl font-medium not-italic tabular-nums transition-colors"></i><i class="grid h-15 place-items-center rounded-2xl border border-line bg-raise text-2xl font-medium not-italic tabular-nums transition-colors"></i></div></div><p id="code-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p></div><button class="pill pill-main h-13 w-full text-base" data-submit>Xác minh</button><p class="text-center text-sm text-ink2">Chưa thấy mã? Xem cả thư rác, hoặc <button type="button" data-resend class="text-ink underline decoration-ink3 underline-offset-4 hover:decoration-ink disabled:no-underline disabled:text-ink2">gửi lại mã</button></p>
+    </form>
+    <form data-screen="mat-khau-moi" class="screen grid gap-5" novalidate hidden>
+      <div><h1 tabindex="-1" class="heading text-[32px]">Đặt mật khẩu mới</h1><p class="mt-1.5 text-ink2">Mật khẩu cũ sẽ không dùng được nữa.</p></div><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="password3" class="font-medium">Mật khẩu mới</label></div>
+        <div class="relative"><input id="password3" name="password3" type="password" autocomplete="new-password" placeholder="" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err pr-13" aria-describedby="password3-e" ><button type="button" data-eye class="absolute right-1.5 top-1.5 inline-flex size-10 items-center justify-center rounded-xl text-ink2 hover:text-ink" aria-label="Hiện mật khẩu" aria-pressed="false"><svg class="size-5"><use href="#i-eye"/></svg></button></div>
+        <p id="password3-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink2" data-rules aria-label="Yêu cầu mật khẩu"><li>Ít nhất 8 ký tự</li><li>Có chữ cái</li><li>Có chữ số</li></ul><div>
+        <div class="mb-1.5 flex items-baseline justify-between"><label for="password4" class="font-medium">Nhập lại mật khẩu mới</label></div>
+        <div class="relative"><input id="password4" name="password4" type="password" autocomplete="new-password" placeholder="" class="h-13 w-full rounded-2xl border border-line bg-raise px-4 text-base outline-none transition-colors placeholder:text-ink3 hover:border-ink3 focus:border-tone aria-invalid:border-err pr-13" aria-describedby="password4-e" ><button type="button" data-eye class="absolute right-1.5 top-1.5 inline-flex size-10 items-center justify-center rounded-xl text-ink2 hover:text-ink" aria-label="Hiện mật khẩu" aria-pressed="false"><svg class="size-5"><use href="#i-eye"/></svg></button></div>
+        <p id="password4-e" class="mt-1.5 text-sm text-err empty:hidden" data-err></p>
+      </div><button class="pill pill-main h-13 w-full text-base" data-submit>Đổi mật khẩu</button>
+    </form>
+    <form data-screen="xong" class="screen grid gap-5" novalidate hidden>
+      <div><h1 tabindex="-1" class="heading text-[32px]">Đã đổi mật khẩu</h1><p class="mt-1.5 text-ink2">Dùng mật khẩu mới cho lần đăng nhập tới.</p></div><a href="#dang-nhap" class="pill pill-main h-13 w-full text-base">Đăng nhập</a>
+    </form>
+    <p class="mt-8 border-t border-line pt-5 text-sm text-ink2" id="demoNote">Bản xem trước, chưa nối máy chủ. Đừng nhập mật khẩu bạn đang dùng thật.</p>
+   </div>
+  </main>
+</div>
+<div id="toast" role="status" class="pointer-events-none fixed inset-x-4 bottom-6 z-50 mx-auto w-fit max-w-md translate-y-6 rounded-3xl bg-btn px-5 py-3 text-center text-sm text-btnink opacity-0 transition duration-300"></div>
+<script src="ui.js"></script>
+<script src="lamp.js"></script>
+<script>
+/* Điểm nối backend. Mỗi lần gửi form, trang phát sự kiện vox:auth:
+   document.addEventListener('vox:auth', async e => {
+     e.preventDefault();                       // tắt chế độ xem trước
+     const { type, data, done } = e.detail;    // type: login | register | forgot | verify | resend | reset
+     done();                                   // thành công, sang bước tiếp
+     done({ field: 'password', text: 'Email hoặc mật khẩu không đúng.' });  // hoặc báo lỗi tại ô
+   }); */
+function auth(type,data){return new Promise(done=>{const e=new CustomEvent('vox:auth',{detail:{type,data,done},cancelable:true});if(document.dispatchEvent(e))setTimeout(done,still.matches?0:700)})}
+
+const SAY={'dang-nhap':['Chào bạn trở lại.',''],'dang-ky':['Chào bạn mới.','Tài khoản mới nhận 10.000 Credit để thử giọng trên chính kịch bản của bạn.'],'quen-mat-khau':['Quên thì đặt lại.',''],'ma-xac-minh':['Mở hộp thư nhé.',''],'mat-khau-moi':['Nhớ kỹ lần này.',''],'xong':['Xong rồi đó.','']};
+const TITLE={'dang-nhap':'Đăng nhập','dang-ky':'Tạo tài khoản','quen-mat-khau':'Quên mật khẩu','ma-xac-minh':'Nhập mã xác minh','mat-khau-moi':'Đặt mật khẩu mới','xong':'Đã đổi mật khẩu'};
+const flow={mail:'',name:'',next:null,verified:false};let cur='';
+const nick=s=>s.trim().split(/\s+/).at(-1)||'';
+function show(){let k=decodeURIComponent(location.hash.slice(1));if(!SAY[k])k='dang-nhap';
+ /* không vào thẳng bước giữa khi chưa qua bước trước */
+ if(k==='ma-xac-minh'&&!flow.next)k='quen-mat-khau';if((k==='mat-khau-moi'||k==='xong')&&!flow.verified)k='quen-mat-khau';
+ if(k!==decodeURIComponent(location.hash.slice(1)))history.replaceState(null,'','#'+k);
+ const first=!cur;cur=k;$$('[data-screen]').forEach(f=>{f.hidden=f.dataset.screen!==k;if(!f.hidden)$$('[data-err]',f).forEach(p=>fail(p.id.slice(0,-2),''))});
+ document.title=TITLE[k]+' | VoxLabs';const who=k==='dang-ky'?nick($('#name').value):'';say($('#say'),who?`Chào ${who}.`:SAY[k][0]);$('#sub').textContent=SAY[k][1];
+ const f=$(`[data-screen="${k}"]`);if(k==='ma-xac-minh'){$('[data-mail]').textContent=flow.mail;$('#code').value='';boxes();wait()}
+ scrollTo(0,0);if(!first||matchMedia('(pointer:fine)').matches)(matchMedia('(pointer:fine)').matches&&$('input',f)||$('h1',f)).focus({preventScroll:true})}
+addEventListener('hashchange',show);const to=k=>location.hash===('#'+k)?show():location.hash=k;
+
+/* ---------- Kiểm tra ô nhập ---------- */
+function fail(id,text){const i=$('#'+id),p=$(`#${id}-e`);if(!i||!p)return;p.textContent=text;text?i.setAttribute('aria-invalid','true'):i.removeAttribute('aria-invalid')}
+const mail=v=>!v.trim()?'Nhập email của bạn.':/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())?'':'Email chưa đúng, ví dụ ten@gmail.com.';
+const RULE=[v=>v.length>=8,v=>/\p{L}/u.test(v),v=>/\d/.test(v)],pass=v=>!v?'Nhập mật khẩu mới.':RULE.every(f=>f(v))?'':'Mật khẩu cần ít nhất 8 ký tự, có cả chữ và số.';
+const val=id=>$('#'+id).value;
+const CHECK={
+ 'dang-nhap':()=>({email:mail(val('email')),password:val('password')?'':'Nhập mật khẩu.'}),
+ 'dang-ky':()=>({name:val('name').trim()?'':'Nhập tên để chúng tôi biết cách gọi bạn.',email2:mail(val('email2')),password2:pass(val('password2')),agree:$('#agree').checked?'':'Đánh dấu ô này để tạo tài khoản.'}),
+ 'quen-mat-khau':()=>({email3:mail(val('email3'))}),
+ 'ma-xac-minh':()=>({code:/^\d{6}$/.test(val('code'))?'':'Nhập đủ 6 số trong email.'}),
+ 'mat-khau-moi':()=>({password3:pass(val('password3')),password4:val('password4')===val('password3')?'':'Hai mật khẩu chưa giống nhau.'})};
+const enterApp=(name,email)=>{store.set('vox_user',{name,email});location.href='dashboard.html'};
+const SEND={
+ 'dang-nhap':['login',()=>({email:val('email').trim(),password:val('password')}),d=>{const o=store.get('vox_user',null);enterApp(o?.email===d.email?o.name:d.email.split('@')[0],d.email)}],
+ 'dang-ky':['register',()=>({name:val('name').trim(),email:val('email2').trim(),password:val('password2')}),d=>{Object.assign(flow,{mail:d.email,name:d.name,next:'app'});to('ma-xac-minh')}],
+ 'quen-mat-khau':['forgot',()=>({email:val('email3').trim()}),d=>{Object.assign(flow,{mail:d.email,next:'reset'});to('ma-xac-minh')}],
+ 'ma-xac-minh':['verify',()=>({email:flow.mail,code:val('code'),purpose:flow.next}),()=>{if(flow.next==='app')return enterApp(flow.name,flow.mail);flow.verified=true;to('mat-khau-moi')}],
+ 'mat-khau-moi':['reset',()=>({email:flow.mail,password:val('password3')}),()=>{$('#password3').value=$('#password4').value='';$('#email').value=flow.mail;to('xong')}]};
+$$('[data-screen]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const k=f.dataset.screen,b=$('[data-submit]',f);if(!SEND[k]||b.disabled)return;
+ const er=CHECK[k]();let bad;for(const id in er){fail(id,er[id]);if(er[id])bad??=id}
+ if(bad){$('#'+bad).focus();b.classList.remove('shake');b.offsetWidth;b.classList.add('shake');return}
+ const [type,get,next]=SEND[k],d=get(),label=b.textContent;b.disabled=true;b.setAttribute('aria-busy','true');b.innerHTML='<span class="eq busy" aria-hidden="true"><i style="height:50%"></i><i style="height:90%"></i><i style="height:65%"></i><i style="height:100%"></i><i style="height:45%"></i></span><span class="sr-only">Đang gửi</span>';
+ const r=await auth(type,d);b.disabled=false;b.removeAttribute('aria-busy');b.textContent=label;
+ if(r?.text){const id=r.field&&$('#'+r.field)&&f.contains($('#'+r.field))?r.field:$('input',f).id;fail(id,r.text);$('#'+id).focus();return}next(d)});
+document.addEventListener('input',e=>{const i=e.target;if(i.getAttribute('aria-invalid'))fail(i.id,'');
+ if(i.id==='password2'||i.id==='password3'){const v=i.value;$$('[data-rules] li',i.closest('form')).forEach((l,n)=>l.classList.toggle('ok',RULE[n](v)))}
+ if(i.id==='name'){const w=nick(i.value);say($('#say'),w?`Chào ${w}.`:SAY['dang-ky'][0],false)}
+ /* đường ngữ điệu nhún theo nhịp gõ, không lộ nội dung đang gõ */
+ const s=$('#say');s.classList.remove('draw','key');s.offsetWidth;s.classList.add('key')});
+document.addEventListener('change',e=>{if(e.target.id==='agree')fail('agree','')});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if('eye'in b.dataset){const i=b.previousElementSibling,on=i.type==='password';i.type=on?'text':'password';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Ẩn mật khẩu':'Hiện mật khẩu');$('use',b).setAttribute('href',on?'#i-eyeoff':'#i-eye');i.focus()}
+ if('google'in b.dataset){if(cur==='dang-ky'&&!$('#agree').checked){fail('agree','Đánh dấu ô này để tạo tài khoản.');$('#agree').focus();return}location.href='https://voxlabs.top/api/auth/google/start'}
+ if('back'in b.dataset)to(flow.next==='app'?'dang-ky':'quen-mat-khau');
+ if('resend'in b.dataset){auth('resend',{email:flow.mail});wait();toast('Đã gửi lại mã tới '+flow.mail)}});
+
+/* ---------- Ô mã 6 số ---------- */
+function boxes(){const v=val('code');$$('.otp i').forEach((b,n)=>{b.textContent=v[n]||'';b.classList.toggle('now',n===Math.min(v.length,5))})}
+$('#code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);boxes();if(e.target.value.length===6)e.target.form.requestSubmit()};
+let waitT;function wait(){const b=$('[data-resend]');let n=60;clearInterval(waitT);const f=()=>{b.disabled=n>0;b.textContent=n>0?`gửi lại sau ${n} giây`:'gửi lại mã';if(n--<=0)clearInterval(waitT)};f();waitT=setInterval(f,1000)}
+lampState();placeLamp();document.fonts?.ready.then(placeLamp);show();
+</script>
+</body>
+</html>
